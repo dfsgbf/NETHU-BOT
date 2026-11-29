@@ -450,7 +450,11 @@ async function onMessage(sock, id, m) {
     || userDigits(senderJids.find((x) => x.endsWith('@s.whatsapp.net')) || rawSender);
   const isDev = DEV_NUMBERS.some((n) => senderIds.has(n));
   const isOwner = m.key.fromMe || isDev || sudoList().some((n) => senderIds.has(n));
+
   const bots = botIds(sock);
+  for (const [lid, ph] of lidToPhone.entries()) {
+    if (bots.has(ph)) bots.add(lid);
+  }
   const ctx = ctxOf(g);
   const md = findMedia(m);
 
@@ -462,7 +466,11 @@ async function onMessage(sock, id, m) {
   const isBotMentioned = rawMentions.some((j) => bots.has(userDigits(j)));
   const mentioned = rawMentions.filter((j) => !bots.has(userDigits(j)));
   const qParticipant = ctx?.participant ? jidNormalizedUser(ctx.participant) : null;
-  const isReplyToBot = !!qParticipant && bots.has(userDigits(qParticipant));
+  const qDigits = qParticipant ? userDigits(qParticipant) : '';
+  const isReplyToBot = !!ctx?.quotedMessage && (
+    (qDigits && bots.has(qDigits)) ||
+    (!isGroup && !m.key.fromMe && qDigits !== sender)
+  );
 
   // ---- command context ----
   const c = {
@@ -800,6 +808,7 @@ const wipe = (id) => authCol.deleteMany({ _id: { $regex: `^s${id}:` } });
 
 async function startSlot(id, number) {
   const s = slots[id];
+  clearTimeout(s.expireT);
   if (s.sock) {
     s.manual = true;
     try { s.sock.ev.removeAllListeners('messages.upsert'); } catch {}
@@ -826,6 +835,15 @@ async function startSlot(id, number) {
         const code = await sock.requestPairingCode(digits(number));
         s.code = code.match(/.{1,4}/g).join('-');
         s.status = 'code';
+        clearTimeout(s.expireT);
+        s.expireT = setTimeout(async () => {
+          if (s.status === 'code') {
+            s.manual = true;
+            try { s.sock?.end(); } catch {}
+            await wipe(id);
+            Object.assign(s, { status: 'idle', sock: null, number: null, code: null, error: 'Code එක expire වුණා. ආයෙත් try කරන්න.' });
+          }
+        }, 90000);
       } catch (e) {
         s.status = 'idle';
         s.error = e.message;
@@ -836,6 +854,7 @@ async function startSlot(id, number) {
   sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
     if (s.sock !== sock) return;
     if (connection === 'open') {
+      clearTimeout(s.expireT);
       s.status = 'open';
       s.code = null;
       s.retries = 0;
@@ -898,10 +917,23 @@ app.post('/api/pair', (q, r) => {
   r.json({ ok: true });
 });
 
+app.post('/api/cancel', async (q, r) => {
+  const id = +q.body.slot;
+  const s = slots[id];
+  if (!s || s.status === 'open') return r.status(400).json({ error: 'Disconnect කරන්න Admin Logout පාවිච්චි කරන්න' });
+  clearTimeout(s.expireT);
+  s.manual = true;
+  try { s.sock?.end(); } catch {}
+  await wipe(id);
+  Object.assign(s, { status: 'idle', sock: null, number: null, code: null, error: null });
+  r.json({ ok: true });
+});
+
 app.post('/api/logout', auth, async (q, r) => {
   const id = +q.body.slot;
   const s = slots[id];
   if (!s) return r.status(400).end();
+  clearTimeout(s.expireT);
   s.manual = true;
   try { await s.sock?.logout(); } catch {}
   try { s.sock?.end(); } catch {}
