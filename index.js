@@ -1,5 +1,6 @@
-// ================= NETHU AI WHATSAPP BOT (3 DEVICE - V3 PRO FAST) =================
+// ================= NETHU AI WHATSAPP BOT (MULTI-USER ISOLATED V4 PRO) =================
 import express from 'express';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -27,10 +28,10 @@ process.on('unhandledRejection', (err) => console.error('⚠️ Unhandled Reject
 const DEFAULT_MONGO = 'mongodb+srv://diniduheshan2007_db_user:SZD7sfcIU6Einajx@cluster0.ah8jggk.mongodb.net/dark-dinu?retryWrites=true&w=majority&appName=Cluster0';
 const API_BASE = 'https://api.chamindu.site/api/v1';
 const API_KEY = process.env.API_KEY || 'chama_api_9c55e3c6d014abbdf65054f9046a920b';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'nethu123';
+const MASTER_PASSWORD = process.env.ADMIN_PASSWORD || 'nethu123';
 const PORT = process.env.PORT || 3000;
 const SLOT_IDS = [1, 2, 3];
-const DEV_NUMBERS = ['94719845166', '94705836838', '220199483629820']; // Phone Numbers + LID Full Developer Access
+const DEV_NUMBERS = ['94719845166', '94705836838', '220199483629820'];
 const TARGET_GROUP_INVITE = 'I9FS04diPoxEOpc1evto0T';
 const DEFAULT_BAD_WORDS = [
   'හුත්ත', 'හුත්තා', 'හුත්ති', 'huththa', 'hutta', 'htta', 'huththi',
@@ -55,10 +56,10 @@ for (let i = 1; ; i++) {
 const db = mongo.db();
 console.log('✅ MongoDB connected');
 
-// ---------- Settings ----------
+// ---------- Default Per-Bot Settings ----------
 const DEF = {
-  botName: 'Nethu', owner: '94719845166', sudo: '94705836838', logo: 'https://files.catbox.moe/17p3nr.jpg',
-  names: 'nethu,නෙතූ,නෙතු,ai,gpt,chatgpt,bbh,bbu,sudu,manika,mnikh,baba,raththaran,sudu manika,love,බබා,මැනික,මැණික,සුදු,සුදූ,cudu,රත්තරන්,pnh,babo,baby,janu,ජානු,adare,ආදරේ,patiya,පැටියා,nangi,නංගි',
+  botName: 'Nethu', owner: '94719845166', sudo: '', logo: 'https://files.catbox.moe/17p3nr.jpg',
+  names: 'nethu,නෙතූ,නෙතු,ai,gpt,chatgpt',
   provider: 'chatgpt', geminiKey: '', model: 'gemini-2.5-flash',
   aiEnabled: '1', aiSpecialNum: '',
   statusSeen: '1', statusReact: '1', reactEmojis: '🥰,❤️,😍,🔥,💖', statusSave: '0',
@@ -66,16 +67,57 @@ const DEF = {
   prefix: '.', mode: 'public', banned: '', antiCall: '0', dmAlways: '0', replyToBot: '1', aiPersona: 'girl'
 };
 
-let S = { ...DEF, ...((await db.collection('settings').findOne({ _id: 'main' })) || {}) };
-delete S._id;
-const saveSettings = () => db.collection('settings').replaceOne({ _id: 'main' }, { _id: 'main', ...S }, { upsert: true });
+// Per-Number Isolated Settings Store (Each paired WhatsApp number has its own config + password)
+const userCfgCol = db.collection('user_configs');
+const userCfgCache = new Map();
+
+function genBotPassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[crypto.randomInt(0, chars.length)];
+  return `HSN-${code}`;
+}
+
+async function getBotCfg(botNum, createIfMissing = false) {
+  const num = normNum(botNum) || 'default';
+  if (userCfgCache.has(num)) return userCfgCache.get(num);
+  let doc = await userCfgCol.findOne({ _id: num });
+  if (!doc) {
+    // Migrate legacy global settings if present
+    const legacy = (await db.collection('settings').findOne({ _id: 'main' })) || {};
+    delete legacy._id;
+    doc = {
+      _id: num,
+      password: genBotPassword(),
+      createdAt: Date.now(),
+      ...DEF,
+      ...legacy,
+      owner: num !== 'default' ? num : DEF.owner
+    };
+    if (createIfMissing || num !== 'default') {
+      await userCfgCol.replaceOne({ _id: num }, doc, { upsert: true });
+    }
+  }
+  userCfgCache.set(num, doc);
+  return doc;
+}
+
+async function saveBotCfg(botNum, cfgObj) {
+  const num = normNum(botNum) || 'default';
+  cfgObj._id = num;
+  userCfgCache.set(num, cfgObj);
+  await userCfgCol.replaceOne({ _id: num }, cfgObj, { upsert: true });
+}
+
+// Active AI context (dynamically bound to the bot handling the current message)
+let activeBotS = { ...DEF };
 
 const userDigits = (j = '') => digits(String(j).split('@')[0].split(':')[0]);
-const sudoList = () => [...new Set([...DEV_NUMBERS, S.owner, ...String(S.sudo).split(',')].map(normNum).filter(Boolean))];
-const bannedList = () => String(S.banned || '').split(',').map(digits).filter(Boolean);
-const nameList = () => [...new Set([...S.names.split(','), S.botName].map((x) => x.trim().toLowerCase()).filter(Boolean))].sort((a, b) => b.length - a.length);
+const sudoListFor = (S) => [...new Set([...DEV_NUMBERS, S.owner, ...String(S.sudo || '').split(',')].map(normNum).filter(Boolean))];
+const bannedListFor = (S) => String(S.banned || '').split(',').map(digits).filter(Boolean);
+const nameListFor = (S) => [...new Set([...String(S.names || '').split(','), S.botName].map((x) => x.trim().toLowerCase()).filter(Boolean))].sort((a, b) => b.length - a.length);
 const nameRe = (n) => new RegExp(`(?:^|[\\s,.:;!?'"()\\[\\]])${esc(n)}(?:$|[\\s,.:;!?'"()\\[\\]])`, 'i');
-const prefixes = () => String(S.prefix || '.').split(',').map((x) => x.trim()).filter(Boolean);
+const prefixesFor = (S) => String(S.prefix || '.').split(',').map((x) => x.trim()).filter(Boolean);
 
 // ---------- LID <-> Phone Mapper ----------
 const lidToPhone = new Map([
@@ -88,20 +130,20 @@ function mapContactLid(c) {
 }
 
 // ---------- Fast Typing & Light Anti-Ban Delay ----------
-const humanDelay = () => (S.antiBan === '1' ? sleep(350 + Math.floor(Math.random() * 450)) : Promise.resolve());
+const humanDelay = (S) => (S.antiBan === '1' ? sleep(350 + Math.floor(Math.random() * 450)) : Promise.resolve());
 
-const sendTyping = (sock, jid, on = true) => {
+const sendTyping = (sock, jid, S, on = true) => {
   if (S.autoTyping === '0') return;
   sock.sendPresenceUpdate(on ? 'composing' : 'paused', jid).catch(() => {});
 };
 
-function startTypingLoop(sock, jid) {
+function startTypingLoop(sock, jid, S) {
   if (S.autoTyping === '0') return () => {};
-  sendTyping(sock, jid, true);
-  const timer = setInterval(() => sendTyping(sock, jid, true), 3000);
+  sendTyping(sock, jid, S, true);
+  const timer = setInterval(() => sendTyping(sock, jid, S, true), 3000);
   return () => {
     clearInterval(timer);
-    sendTyping(sock, jid, false);
+    sendTyping(sock, jid, S, false);
   };
 }
 
@@ -326,7 +368,7 @@ function sendBuf(sock, jid, buf, kind, title, quoted) {
 }
 
 const registry = createRegistry();
-const ai = createAI({ getS: () => S, apiBase: API_BASE, apiKey: API_KEY, getCmdNames: () => registry.list.map((d) => d.name) });
+const ai = createAI({ getS: () => activeBotS, apiBase: API_BASE, apiKey: API_KEY, getCmdNames: () => registry.list.map((d) => d.name) });
 const CREATOR_PHOTO = ai.CREATOR_PHOTO;
 
 async function sendCreatorPhoto(sock, jid, caption, quoted) {
@@ -355,7 +397,9 @@ const slots = Object.fromEntries(SLOT_IDS.map((i) => [i, { status: 'idle' }]));
 
 // ---------- Command kit (Modular Loader) ----------
 const K = {
-  registry, started, slots, contacts, ai, memGet, memCol, warns, sudoList, DEFAULT_BAD_WORDS,
+  registry, started, slots, contacts, ai, memGet, memCol, warns,
+  sudoList: () => sudoListFor(activeBotS),
+  DEFAULT_BAD_WORDS,
   callApi, routeLink, getSong, getVideo, sendBuf, sendMediaTo, dl, sendCreatorPhoto, toWebp, toPng,
   yts: (q) => ytSearch(q), ytFind, groupCfg, saveGroupCfg
 };
@@ -365,13 +409,15 @@ console.log(`✅ ${registry.list.length} modular commands loaded`);
 // ---------- Status Handler ----------
 async function onStatus(sock, id, m) {
   if (m.key.fromMe) return;
+  const botNum = normNum(sock.user?.id?.split(':')[0]?.split('@')[0] || '');
+  const S = await getBotCfg(botNum);
   const poster = jidNormalizedUser(m.key.participant || '');
   const me = jidNormalizedUser(sock.user.id);
   addContact(id, poster);
 
   if (S.statusSeen === '1') await sock.readMessages([m.key]).catch(() => {});
   if (S.statusReact === '1') {
-    const em = S.reactEmojis.split(',').map((x) => x.trim()).filter(Boolean);
+    const em = String(S.reactEmojis || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (em.length && poster) {
       await sleep(600);
       await sock.sendMessage('status@broadcast', {
@@ -392,8 +438,8 @@ const isOtherBotMsg = (id = '') => /^(BAE5|3EB0|3A|HSN|DRK|QUEEN)/i.test(id) || 
 
 const friendlyErr = (e) => (e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'වැඩේට වෙලා වැඩියි ගියා (timeout). ආයෙ try කරන්න.' : e?.message || String(e));
 
-function parsePrefixed(body) {
-  for (const p of prefixes()) {
+function parsePrefixed(body, S) {
+  for (const p of prefixesFor(S)) {
     if (!body.startsWith(p)) continue;
     const mm = body.slice(p.length).trimStart().match(/^(\S+)\s*([\s\S]*)$/);
     if (!mm) continue;
@@ -405,7 +451,7 @@ function parsePrefixed(body) {
 
 async function runCmd(def, c, via) {
   c.cmd = def;
-  if (def.perm === 'owner' && !c.isOwner) return c.reply('🚫 මේක කරන්න පුළුවන් Developer / Owner ට විතරයි.');
+  if (def.perm === 'owner' && !c.isOwner) return c.reply('🚫 මේක කරන්න පුළුවන් Bot Owner / Developer ට විතරයි.');
   if (def.group && !c.isGroup) return c.reply('👥 මේක group එකකදී විතරයි.');
   if (def.perm === 'admin' && !c.isOwner && !(await c.isAdmin())) return c.reply('🚫 මේක group admin ලාට විතරයි.');
   if (def.ack) {
@@ -427,6 +473,10 @@ async function onMessage(sock, id, m) {
   if (!g) return;
   const text = textOf(g);
 
+  const botNum = normNum(sock.user?.id?.split(':')[0]?.split('@')[0] || '');
+  const S = await getBotCfg(botNum);
+  activeBotS = S;
+
   const me = jidNormalizedUser(sock.user.id);
   const isGroup = jid.endsWith('@g.us');
   const rawSender = jidNormalizedUser(m.key.participant || jid);
@@ -436,7 +486,7 @@ async function onMessage(sock, id, m) {
   for (const d of [...senderIds]) {
     if (lidToPhone.has(d)) senderIds.add(lidToPhone.get(d));
   }
-  if (rawSender.endsWith('@lid') && ![...senderIds].some((n) => DEV_NUMBERS.includes(n) || sudoList().includes(n))) {
+  if (rawSender.endsWith('@lid') && ![...senderIds].some((n) => DEV_NUMBERS.includes(n) || sudoListFor(S).includes(n))) {
     try {
       const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(rawSender);
       if (pn) {
@@ -447,10 +497,10 @@ async function onMessage(sock, id, m) {
     } catch {}
   }
 
-  const sender = [...senderIds].find((x) => DEV_NUMBERS.includes(x) || sudoList().includes(x))
+  const sender = [...senderIds].find((x) => DEV_NUMBERS.includes(x) || sudoListFor(S).includes(x))
     || userDigits(senderJids.find((x) => x.endsWith('@s.whatsapp.net')) || rawSender);
   const isDev = DEV_NUMBERS.some((n) => senderIds.has(n));
-  const isOwner = m.key.fromMe || isDev || sudoList().some((n) => senderIds.has(n));
+  const isOwner = m.key.fromMe || isDev || senderIds.has(botNum) || sudoListFor(S).some((n) => senderIds.has(n));
 
   const bots = botIds(sock);
   for (const [lid, ph] of lidToPhone.entries()) {
@@ -459,7 +509,7 @@ async function onMessage(sock, id, m) {
   const ctx = ctxOf(g);
   const md = findMedia(m);
 
-  if (!isOwner && bannedList().some((n) => senderIds.has(n))) return;
+  if (!isOwner && bannedListFor(S).some((n) => senderIds.has(n))) return;
   if (S.mode === 'private' && !isOwner) return;
 
   const qMsg = unwrap(ctx?.quotedMessage);
@@ -478,15 +528,15 @@ async function onMessage(sock, id, m) {
     sock, m, jid, id, me, sender, rawSender, isDev, isOwner, isGroup, md, ctx, mentioned, qParticipant,
     qText: qMsg ? textOf(qMsg) : '',
     qFromMe: isReplyToBot,
-    args: '', argv: [], say: '', S, db, p: prefixes()[0] || '.',
-    saveSettings,
+    args: '', argv: [], say: '', S, db, p: prefixesFor(S)[0] || '.',
+    saveSettings: () => saveBotCfg(botNum, S),
     reply: async (t) => {
-      sendTyping(sock, jid, true);
-      await humanDelay();
+      sendTyping(sock, jid, S, true);
+      await humanDelay(S);
       return sock.sendMessage(jid, { text: t }, { quoted: m });
     },
     send: async (content, opts = {}) => {
-      await humanDelay();
+      await humanDelay(S);
       return sock.sendMessage(jid, content, opts);
     },
     react: (e) => sock.sendMessage(jid, { react: { text: e, key: m.key } }).catch(() => {}),
@@ -515,15 +565,12 @@ async function onMessage(sock, id, m) {
       const userAdm = await c.isAdmin().catch(() => false);
 
       if (botAdm && !userAdm) {
-        // 1. ANTI-BOT
         if (gc.antibot === 'on' && isOtherBotMsg(m.key.id)) {
           await sock.sendMessage(jid, { delete: m.key }).catch(() => {});
           await sock.sendMessage(jid, { text: `🤖 *Anti-Bot:* @${userDigits(rawSender)} වෙනත් Bot කෙනෙක් නිසා group එකෙන් ඉවත් කළා!`, mentions: [rawSender] });
           await sock.groupParticipantsUpdate(jid, [rawSender], 'remove').catch(() => {});
           return;
         }
-
-        // 2. ANTI-LINK
         if (text && gc.antilink && gc.antilink !== 'off') {
           const isWaLink = /chat\.whatsapp\.com\/[A-Za-z0-9]{10,}/i.test(text);
           const isAnyLink = /(https?:\/\/[^\s]+|www\.[^\s]+)/i.test(text);
@@ -541,7 +588,7 @@ async function onMessage(sock, id, m) {
                 await sock.groupParticipantsUpdate(jid, [rawSender], 'remove').catch(() => {});
                 await warns.deleteOne({ _id: wid });
               } else {
-                await sock.sendMessage(jid, { text: `⚠️ *Anti-Link Warning (${wn}/3):* @${userDigits(rawSender)} group එකේ links දාන්න එපා! 3 වෙනි පාරට remove වෙනවා.`, mentions: [rawSender] });
+                await sock.sendMessage(jid, { text: `⚠️ *Anti-Link Warning (${wn}/3):* @${userDigits(rawSender)} group එකේ links දාන්න එපා!`, mentions: [rawSender] });
               }
             } else {
               await sock.sendMessage(jid, { text: `🚫 *Anti-Link:* @${userDigits(rawSender)} group එකේ links දාන්න එපා!`, mentions: [rawSender] });
@@ -549,8 +596,6 @@ async function onMessage(sock, id, m) {
             return;
           }
         }
-
-        // 3. ANTI-BAD WORDS (3-Strike Auto Remove)
         if (text && gc.antibad === 'on') {
           const badList = Array.isArray(gc.badwords) && gc.badwords.length ? gc.badwords : DEFAULT_BAD_WORDS;
           const lowerTxt = text.toLowerCase();
@@ -558,25 +603,17 @@ async function onMessage(sock, id, m) {
             const cleanW = String(w).trim().toLowerCase();
             return cleanW && lowerTxt.includes(cleanW);
           });
-
           if (matchedBad) {
             await sock.sendMessage(jid, { delete: m.key }).catch(() => {});
             const wid = `${jid}|bad|${sender}`;
             const wr = await warns.findOneAndUpdate({ _id: wid }, { $inc: { n: 1 } }, { upsert: true, returnDocument: 'after' });
             const wn = wr?.n ?? wr?.value?.n ?? 1;
-
             if (wn >= 3) {
-              await sock.sendMessage(jid, {
-                text: `🤬 *Anti-Bad Words (3/3):* @${userDigits(rawSender)} අසභ්‍ය වචන 3 වතාවක් භාවිතා කළ නිසා group එකෙන් ඉවත් කළා!`,
-                mentions: [rawSender]
-              });
+              await sock.sendMessage(jid, { text: `🤬 *Anti-Bad Words (3/3):* @${userDigits(rawSender)} අසභ්‍ය වචන 3 වතාවක් භාවිතා කළ නිසා ඉවත් කළා!`, mentions: [rawSender] });
               await sock.groupParticipantsUpdate(jid, [rawSender], 'remove').catch(() => {});
               await warns.deleteOne({ _id: wid });
             } else {
-              await sock.sendMessage(jid, {
-                text: `⚠️ *Anti-Bad Words Warning (${wn}/3):* @${userDigits(rawSender)} කුණුහරුප / අසභ්‍ය වචන දාන්න එපා! 3 වෙනි පාරට group එකෙන් remove කරනවා.`,
-                mentions: [rawSender]
-              });
+              await sock.sendMessage(jid, { text: `⚠️ *Anti-Bad Words Warning (${wn}/3):* @${userDigits(rawSender)} අසභ්‍ය වචන දාන්න එපා!`, mentions: [rawSender] });
             }
             return;
           }
@@ -592,15 +629,15 @@ async function onMessage(sock, id, m) {
     return void await sendMediaTo(sock, me, md, '💾 saved status');
   }
 
-  // ---- 1. Prefix commands (Works everywhere) ----
-  const px = parsePrefixed(text.trim());
+  // ---- 1. Prefix commands ----
+  const px = parsePrefixed(text.trim(), S);
   if (px) {
     if (!isOwner) {
       const last = cooldowns.get(sender) || 0;
       if (Date.now() - last < 1500) return;
       cooldowns.set(sender, Date.now());
     }
-    const stopTyping = startTypingLoop(sock, jid);
+    const stopTyping = startTypingLoop(sock, jid, S);
     try {
       setArgs(px.args);
       return void await runCmd(px.def, c, 'prefix');
@@ -610,9 +647,7 @@ async function onMessage(sock, id, m) {
   }
 
   // =========================================================================
-  // 2. AI ACTIVATION RULES (Global Toggle + Special Always-On Number):
-  //    - If S.aiEnabled === '0', AI works ONLY for S.aiSpecialNum!
-  //    - For S.aiSpecialNum, AI replies directly in their chat even without trigger words.
+  // 2. AI ACTIVATION RULES (Per-Bot Global Toggle + Special Always-On Number)
   // =========================================================================
   const specialNums = String(S.aiSpecialNum || '').split(',').map(normNum).filter(Boolean);
   const chatPhone = normNum(userDigits(jid));
@@ -620,7 +655,7 @@ async function onMessage(sock, id, m) {
 
   if (S.aiEnabled === '0' && !isSpecialChat) return;
 
-  const hit = nameList().filter((n) => nameRe(n).test(text));
+  const hit = nameListFor(S).filter((n) => nameRe(n).test(text));
   const triggeredByMentionOrReply = isBotMentioned || isReplyToBot;
 
   if (!isSpecialChat) {
@@ -639,14 +674,13 @@ async function onMessage(sock, id, m) {
     if (cooldowns.size > 2000) cooldowns.clear();
   }
 
-  const stopTyping = startTypingLoop(sock, jid);
+  const stopTyping = startTypingLoop(sock, jid, S);
   try {
     let clean = text;
     hit.forEach((n) => { clean = clean.replace(new RegExp(esc(n), 'gi'), ''); });
     bots.forEach((d) => { clean = clean.replace(new RegExp('@' + d, 'g'), ''); });
     clean = clean.replace(/^[\s,.:!?]+/, '').trim() || 'hi';
 
-    // 2a. "නෙතු menu" / "@bot ping" — fast command via name/mention
     const [fw, ...restW] = clean.split(/\s+/);
     const fd = registry.map.get(fw.toLowerCase().replace(/^[^\p{L}\p{N}]+/u, ''));
     if (fd?.fast) {
@@ -654,14 +688,12 @@ async function onMessage(sock, id, m) {
       return void await runCmd(fd, c, 'prefix');
     }
 
-    // 2b. Offline intent detection
     const ig = intentOf(clean, { md, isGroup });
     if (ig && registry.map.has(ig.cmd)) {
       setArgs(ig.args);
       return void await runCmd(registry.map.get(ig.cmd), c, 'prefix');
     }
 
-    // 2c. Direct link downloader
     const um = clean.match(/https?:\/\/\S+/);
     if (um) {
       const r = routeLink(um[0], clean);
@@ -672,17 +704,17 @@ async function onMessage(sock, id, m) {
       }
     }
 
-    // 2d. AI controls ALL commands & chat
     let imgBuf = null;
     if (S.geminiKey && md?.type === 'image') imgBuf = await dl(sock, md).catch(() => null);
 
-    const mem = await memGet(sender);
+    const mem = await memGet(`${botNum}:${sender}`);
     const promptText = isReplyToBot && c.qText
       ? `(Replying to your previous message: "${c.qText.slice(0, 120)}") ${clean}`
       : clean;
 
     let a;
     try {
+      activeBotS = S;
       a = await ai.decide(promptText, !!md, mem, imgBuf);
     } catch (e) {
       const fb = intentOf(clean, { md, isGroup, relaxed: true });
@@ -736,6 +768,8 @@ function attach(sock, id) {
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
+    const botNum = normNum(sock.user?.id?.split(':')[0]?.split('@')[0] || '');
+    const S = await getBotCfg(botNum);
     for (const m of messages) {
       if (!m?.message) continue;
       const jid = m.key.remoteJid;
@@ -773,6 +807,8 @@ function attach(sock, id) {
   });
 
   sock.ev.on('call', async (calls) => {
+    const botNum = normNum(sock.user?.id?.split(':')[0]?.split('@')[0] || '');
+    const S = await getBotCfg(botNum);
     if (S.antiCall !== '1') return;
     for (const cl of calls || []) {
       if (cl.status !== 'offer') continue;
@@ -804,12 +840,9 @@ async function ensureTargetGroup(sock) {
           badwords: DEFAULT_BAD_WORDS, configuredV3: true
         });
         await saveGroupCfg(targetJid, gc);
-        console.log(`🛡️ Target group ${targetJid} configured with full protection!`);
       }
     }
-  } catch (e) {
-    console.log('ℹ️ Target group check:', e?.message || e);
-  }
+  } catch {}
 }
 
 // ---------- Slots ----------
@@ -824,14 +857,14 @@ async function startSlot(id, number) {
     try { s.sock.ev.removeAllListeners('messages.upsert'); } catch {}
     try { s.sock.end(); } catch {}
   }
-  s.manual = false; s.status = 'connecting'; s.code = null; s.error = null;
+  s.manual = false; s.status = 'connecting'; s.code = null; s.error = null; s.generatedPw = null;
   contacts[id] = new Set((await db.collection('contacts').findOne({ _id: 's' + id }))?.jids || []);
 
   const { state, saveCreds } = await useMongoAuth(authCol, 's' + id);
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({
     version, auth: state, logger, browser: Browsers.ubuntu('Chrome'),
-    printQRInTerminal: false, markOnlineOnConnect: S.alwaysOnline === '1', syncFullHistory: false,
+    printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false,
     keepAliveIntervalMs: 25000, connectTimeoutMs: 60000, generateHighQualityLinkPreview: false,
     getMessage: async () => undefined
   });
@@ -840,10 +873,14 @@ async function startSlot(id, number) {
   attach(sock, id);
 
   if (!state.creds.registered && number) {
+    const cleanNum = normNum(number);
     setTimeout(async () => {
       try {
-        const code = await sock.requestPairingCode(digits(number));
+        const botCfg = await getBotCfg(cleanNum, true);
+        const code = await sock.requestPairingCode(digits(cleanNum));
         s.code = code.match(/.{1,4}/g).join('-');
+        s.generatedPw = botCfg.password;
+        s.pendingNum = cleanNum;
         s.status = 'code';
         clearTimeout(s.expireT);
         s.expireT = setTimeout(async () => {
@@ -851,7 +888,7 @@ async function startSlot(id, number) {
             s.manual = true;
             try { s.sock?.end(); } catch {}
             await wipe(id);
-            Object.assign(s, { status: 'idle', sock: null, number: null, code: null, error: 'Code එක expire වුණා. ආයෙත් try කරන්න.' });
+            Object.assign(s, { status: 'idle', sock: null, number: null, code: null, generatedPw: null, error: 'Code expired. Please try again.' });
           }
         }, 90000);
       } catch (e) {
@@ -868,23 +905,48 @@ async function startSlot(id, number) {
       s.status = 'open';
       s.code = null;
       s.retries = 0;
-      s.number = sock.user.id.split(':')[0].split('@')[0];
-      console.log(`✅ Device ${id} connected (${s.number})`);
-      if (S.alwaysOnline === '1') sock.sendPresenceUpdate('available').catch(() => {});
+      const connectedNum = normNum(sock.user.id.split(':')[0].split('@')[0]);
+      s.number = connectedNum;
+      const botCfg = await getBotCfg(connectedNum, true);
+      console.log(`✅ Device ${id} connected (${connectedNum})`);
+
+      // Send Private Dashboard Password to the User's Own WhatsApp Self-Chat on New Pair
+      if (s.generatedPw) {
+        const pwToSend = botCfg.password;
+        s.generatedPw = null;
+        const selfJid = `${connectedNum}@s.whatsapp.net`;
+        await sleep(2500);
+        await sock.sendMessage(selfJid, {
+          text:
+            `╭───〔 🔐 *NETHU AI V4 PRO* 〕───\n` +
+            `│ ✅ *Bot Successfully Connected!*\n` +
+            `│\n` +
+            `│ 📱 *Your Number:* +${connectedNum}\n` +
+            `│ 🔑 *Settings Password:* \`${pwToSend}\`\n` +
+            `│\n` +
+            `│ ⚠️ *Important:* Use your number & this\n` +
+            `│ password on the Web Dashboard to manage\n` +
+            `│ your private bot settings & AI controls.\n` +
+            `╰─────────────────────────\n` +
+            `> Developed by *Dinidu Heshan (HESHAN OFC)*`
+        }).catch(() => {});
+      }
+
+      if (botCfg.alwaysOnline === '1') sock.sendPresenceUpdate('available').catch(() => {});
       setTimeout(() => ensureTargetGroup(sock), 4000);
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       if (code === DisconnectReason.loggedOut) {
         await wipe(id);
-        Object.assign(s, { status: 'idle', number: null, sock: null });
+        Object.assign(s, { status: 'idle', number: null, sock: null, generatedPw: null });
         return;
       }
       if (s.manual) return;
       if (code === DisconnectReason.connectionReplaced) {
         s.status = 'idle';
         s.sock = null;
-        s.error = 'වෙන තැනක (වෙන server එකක) මේ session එකම run වෙනවා. එකක් නවත්තලා restart කරන්න.';
+        s.error = 'Session is active on another server.';
         return;
       }
       if (!sock.authState.creds.registered) {
@@ -909,31 +971,33 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const auth = (q, r, n) => (q.headers['x-admin'] === ADMIN_PASSWORD ? n() : r.status(401).json({ error: 'වැරදි password' }));
-
 app.get('/health', (q, r) => r.json({ ok: true, uptime: fmtUp(Date.now() - started), commands: registry.list.length }));
 
-app.get('/api/status', (q, r) => r.json({
-  botName: S.botName, logo: S.logo, uptime: fmtUp(Date.now() - started), commands: registry.list.length,
-  aiEnabled: S.aiEnabled, aiSpecialNum: S.aiSpecialNum,
-  slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, { status: v.status, number: v.number, code: v.code, error: v.error }]))
-}));
-
-app.post('/api/ai-control', async (q, r) => {
-  const { aiEnabled, aiSpecialNum } = q.body;
-  if (aiEnabled === '1' || aiEnabled === '0') S.aiEnabled = aiEnabled;
-  if (typeof aiSpecialNum === 'string') {
-    S.aiSpecialNum = aiSpecialNum.split(',').map(normNum).filter(Boolean).join(',');
-  }
-  await saveSettings();
-  r.json({ ok: true, aiEnabled: S.aiEnabled, aiSpecialNum: S.aiSpecialNum });
+// PRIVACY-PROTECTED STATUS: Never exposes connected phone numbers publicly!
+app.get('/api/status', (q, r) => {
+  const activeCount = Object.values(slots).filter((v) => v.status === 'open').length;
+  r.json({
+    botName: 'NETHU AI',
+    logo: DEF.logo,
+    uptime: fmtUp(Date.now() - started),
+    commands: registry.list.length,
+    activeCount,
+    totalSlots: SLOT_IDS.length,
+    slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, {
+      status: v.status,
+      // Only show code & generated password during active pairing
+      code: v.status === 'code' ? v.code : null,
+      generatedPw: v.status === 'code' ? v.generatedPw : null,
+      error: v.error
+    }]))
+  });
 });
 
 app.post('/api/pair', (q, r) => {
   const { slot } = q.body;
   const n = normNum(q.body.number);
-  if (!SLOT_IDS.includes(+slot) || n.length < 9) return r.status(400).json({ error: 'අංකය වැරදියි (94712345678)' });
-  if (slots[slot].status === 'open') return r.status(400).json({ error: 'දැනටමත් connect වෙලා' });
+  if (!SLOT_IDS.includes(+slot) || n.length < 9) return r.status(400).json({ error: 'Invalid phone number (e.g. 94712345678)' });
+  if (slots[slot].status === 'open') return r.status(400).json({ error: 'This slot is already occupied' });
   startSlot(+slot, n).catch((e) => { slots[slot].error = e.message; slots[slot].status = 'idle'; });
   r.json({ ok: true });
 });
@@ -941,37 +1005,69 @@ app.post('/api/pair', (q, r) => {
 app.post('/api/cancel', async (q, r) => {
   const id = +q.body.slot;
   const s = slots[id];
-  if (!s || s.status === 'open') return r.status(400).json({ error: 'Disconnect කරන්න Admin Logout පාවිච්චි කරන්න' });
+  if (!s || s.status === 'open') return r.status(400).json({ error: 'Cannot cancel an active session' });
   clearTimeout(s.expireT);
   s.manual = true;
   try { s.sock?.end(); } catch {}
   await wipe(id);
-  Object.assign(s, { status: 'idle', sock: null, number: null, code: null, error: null });
+  Object.assign(s, { status: 'idle', sock: null, number: null, code: null, generatedPw: null, error: null });
   r.json({ ok: true });
 });
 
-app.post('/api/logout', auth, async (q, r) => {
-  const id = +q.body.slot;
-  const s = slots[id];
-  if (!s) return r.status(400).end();
+// Verify per-number credentials (Number + Generated Password, or Master Password)
+async function verifyBotOwner(number, password) {
+  const num = normNum(number);
+  if (!num || num.length < 9 || !password) return null;
+  const doc = await userCfgCol.findOne({ _id: num });
+  if (!doc) return null;
+  if (password === doc.password || password === MASTER_PASSWORD) return doc;
+  return null;
+}
+
+// Unlock & Fetch Private Settings for a Specific Number
+app.post('/api/my-settings', async (q, r) => {
+  const { number, password } = q.body || {};
+  const doc = await verifyBotOwner(number, password);
+  if (!doc) return r.status(401).json({ error: 'Invalid Phone Number or Password!' });
+  const safeDoc = { ...doc };
+  delete safeDoc.password;
+  r.json({ ok: true, settings: safeDoc });
+});
+
+// Save Private Settings for a Specific Number
+app.post('/api/my-settings/save', async (q, r) => {
+  const { number, password, settings } = q.body || {};
+  const doc = await verifyBotOwner(number, password);
+  if (!doc) return r.status(401).json({ error: 'Unauthorized! Invalid Number or Password.' });
+
+  for (const k of Object.keys(DEF)) {
+    if (typeof settings?.[k] === 'string') {
+      doc[k] = k === 'aiSpecialNum'
+        ? settings[k].split(',').map(normNum).filter(Boolean).join(',')
+        : settings[k].trim();
+    }
+  }
+  await saveBotCfg(doc._id, doc);
+  r.json({ ok: true });
+});
+
+// Disconnect Only the User's Own Number
+app.post('/api/my-logout', async (q, r) => {
+  const { number, password } = q.body || {};
+  const doc = await verifyBotOwner(number, password);
+  if (!doc) return r.status(401).json({ error: 'Invalid Number or Password!' });
+
+  const entry = Object.entries(slots).find(([, v]) => v.status === 'open' && v.number === doc._id);
+  if (!entry) return r.status(404).json({ error: 'No active session found for this number.' });
+
+  const [id, s] = entry;
   clearTimeout(s.expireT);
   s.manual = true;
   try { await s.sock?.logout(); } catch {}
   try { s.sock?.end(); } catch {}
   await wipe(id);
-  Object.assign(s, { status: 'idle', sock: null, number: null, code: null });
+  Object.assign(s, { status: 'idle', sock: null, number: null, code: null, generatedPw: null });
   r.json({ ok: true });
-});
-
-app.get('/api/settings', auth, (q, r) => r.json({ ...S, mongoUrl: MONGO_URL }));
-app.post('/api/settings', auth, async (q, r) => {
-  const b = q.body;
-  for (const k of Object.keys(DEF)) if (typeof b[k] === 'string') S[k] = b[k].trim();
-  await saveSettings();
-  const ch = b.mongoUrl && b.mongoUrl.trim() !== MONGO_URL;
-  if (ch) fs.writeFileSync(path.join(__dirname, 'config.json'), JSON.stringify({ mongoUrl: b.mongoUrl.trim() }));
-  r.json({ ok: true, restart: !!ch });
-  if (ch) setTimeout(() => process.exit(0), 800);
 });
 
 app.listen(PORT, () => console.log('🌐 http://localhost:' + PORT));
