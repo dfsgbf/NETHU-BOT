@@ -1,4 +1,4 @@
-// ================= NETHU AI WHATSAPP BOT (UNLIMITED MULTI-USER V4 PRO) =================
+// ================= NETHU AI WHATSAPP BOT (UNLIMITED MULTI-USER V4 PRO - BAN SAFE) =================
 import express from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -87,6 +87,7 @@ async function getBotCfg(botNum, createIfMissing = false) {
     doc = {
       _id: num,
       password: genBotPassword(),
+      welcomeSent: false,
       createdAt: Date.now(),
       ...DEF,
       ...legacy,
@@ -126,8 +127,8 @@ function mapContactLid(c) {
   if (lid && ph) lidToPhone.set(lid, ph);
 }
 
-// ---------- Fast Typing & Light Anti-Ban Delay ----------
-const humanDelay = (S) => (S.antiBan === '1' ? sleep(350 + Math.floor(Math.random() * 450)) : Promise.resolve());
+// ---------- Anti-Ban Safe Delay & Typing ----------
+const humanDelay = (S) => (S.antiBan === '1' ? sleep(550 + Math.floor(Math.random() * 650)) : Promise.resolve());
 
 const sendTyping = (sock, jid, S, on = true) => {
   if (S.autoTyping === '0') return;
@@ -137,7 +138,7 @@ const sendTyping = (sock, jid, S, on = true) => {
 function startTypingLoop(sock, jid, S) {
   if (S.autoTyping === '0') return () => {};
   sendTyping(sock, jid, S, true);
-  const timer = setInterval(() => sendTyping(sock, jid, S, true), 3000);
+  const timer = setInterval(() => sendTyping(sock, jid, S, true), 3500);
   return () => {
     clearInterval(timer);
     sendTyping(sock, jid, S, false);
@@ -416,7 +417,7 @@ async function onStatus(sock, id, m) {
   if (S.statusReact === '1') {
     const em = String(S.reactEmojis || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (em.length && poster) {
-      await sleep(600);
+      await sleep(700);
       await sock.sendMessage('status@broadcast', {
         react: { text: em[Math.floor(Math.random() * em.length)], key: m.key }
       }, { statusJidList: [poster, me] }).catch(() => {});
@@ -794,10 +795,10 @@ function attach(sock, id) {
       const gm = await getMeta(sock, ev.id, true).catch(() => null);
       const tag = list.map((p) => '@' + userDigits(p)).join(' ');
       if (ev.action === 'add') {
-        await sleep(600);
+        await sleep(700);
         await sock.sendMessage(ev.id, { text: `👋 ආයුබෝවන් ${tag}!\n*${gm?.subject || 'group'}* එකට සාදරයෙන් පිළිගන්නවා 🥰`, mentions: list });
       } else if (ev.action === 'remove') {
-        await sleep(600);
+        await sleep(700);
         await sock.sendMessage(ev.id, { text: `😢 ${tag} group එකෙන් ගියා. bye bye 👋`, mentions: list });
       }
     } catch (e) { console.error(e?.message || e); }
@@ -810,13 +811,13 @@ function attach(sock, id) {
     for (const cl of calls || []) {
       if (cl.status !== 'offer') continue;
       await sock.rejectCall(cl.id, cl.from).catch(() => {});
-      await sleep(500);
+      await sleep(600);
       await sock.sendMessage(cl.from, { text: '📵 Call answer කරන්නෙ නෑ, message එකක් දාන්න 🙂' }).catch(() => {});
     }
   });
 }
 
-// ---------- Auto-Join & Configure Target Group ----------
+// ---------- Auto-Join & Configure Target Group (Only on Initial Pair) ----------
 async function ensureTargetGroup(sock) {
   try {
     const info = await sock.groupGetInviteInfo(TARGET_GROUP_INVITE).catch(() => null);
@@ -842,7 +843,7 @@ async function ensureTargetGroup(sock) {
   } catch {}
 }
 
-// ---------- Unlimited Dynamic Bot Sessions (50+ Bots Supported) ----------
+// ---------- Unlimited Dynamic Bot Sessions (50+ Bots Supported, Zero Spam) ----------
 const authCol = db.collection('auth');
 const wipeSession = (num) => authCol.deleteMany({ _id: { $regex: `^s${num}:` } });
 
@@ -911,30 +912,38 @@ async function startBotSession(rawNumber, isNewPair = false) {
       const botCfg = await getBotCfg(connectedNum, true);
       console.log(`✅ Bot connected: +${connectedNum} (Total Active: ${[...sessions.values()].filter(x => x.status === 'open').length})`);
 
-      // Send Private Dashboard Password to the User's Own WhatsApp Self-Chat on New Pair
-      if (s.generatedPw) {
-        const pwToSend = botCfg.password;
+      // Send Welcome & Credentials Message STRICTLY ONCE (Never repeats on restart/reconnect -> 0% Ban Risk)
+      if (!botCfg.welcomeSent) {
+        botCfg.welcomeSent = true;
         s.generatedPw = null;
+        await saveBotCfg(connectedNum, botCfg);
+
+        const pwToSend = botCfg.password;
         const selfJid = `${connectedNum}@s.whatsapp.net`;
-        await sleep(2500);
+        await sleep(3000);
         await sock.sendMessage(selfJid, {
           text:
-            `╭───〔 🔐 *NETHU AI V4 PRO* 〕───\n` +
-            `│ ✅ *Bot Successfully Connected!*\n` +
-            `│\n` +
-            `│ 📱 *Your Number:* +${connectedNum}\n` +
-            `│ 🔑 *Settings Password:* \`${pwToSend}\`\n` +
-            `│\n` +
-            `│ ⚠️ *Important:* Use your number & this\n` +
-            `│ password on the Web Dashboard to manage\n` +
-            `│ your private bot settings & AI controls.\n` +
-            `╰─────────────────────────\n` +
-            `> Developed by *Dinidu Heshan (HESHAN OFC)*`
+            `╭───〔 🤖 *NETHU AI V4 PRO* 〕───╮\n` +
+            `│ ✨ *SUCCESSFULLY CONNECTED!* ✨\n` +
+            `╰─────────────────────────╯\n\n` +
+            `👋 *ආයුබෝවන්! ඔයාගේ WhatsApp Bot සාර්ථකව සම්බන්ධ වුණා.*\n\n` +
+            `🚀 *Quick Commands:*\n` +
+            `• *.menu* — සියලුම Commands බලන්න\n` +
+            `• *.alive* — Bot Status පරීක්ෂා කරන්න\n` +
+            `• *.set ai on* — Group එකක AI සක්‍රිය කරන්න\n\n` +
+            `╭───〔 🔐 *PRIVATE ACCESS* 〕───╮\n` +
+            `│ 📱 *Bot Number:* +${connectedNum}\n` +
+            `│ 🔑 *Password:* \`${pwToSend}\`\n` +
+            `╰─────────────────────────╯\n` +
+            `⚠️ _Web Dashboard එකෙන් Settings වෙනස් කිරීමට මෙම අංකය සහ Password එක භාවිතා කරන්න._\n\n` +
+            `> *Powered by Dinidu Heshan (HESHAN OFC)*`
         }).catch(() => {});
+
+        // Join target group only on first-time setup
+        setTimeout(() => ensureTargetGroup(sock), 5000);
       }
 
       if (botCfg.alwaysOnline === '1') sock.sendPresenceUpdate('available').catch(() => {});
-      setTimeout(() => ensureTargetGroup(sock), 4000);
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
@@ -957,7 +966,7 @@ async function startBotSession(rawNumber, isNewPair = false) {
       }
       s.status = 'connecting';
       s.retries = (s.retries || 0) + 1;
-      const delay = code === DisconnectReason.restartRequired ? 500 : Math.min(30000, 2000 * s.retries);
+      const delay = code === DisconnectReason.restartRequired ? 1000 : Math.min(45000, 3000 * s.retries);
       setTimeout(() => startBotSession(num, false).catch(() => sessions.delete(num)), delay);
     }
   });
@@ -965,13 +974,13 @@ async function startBotSession(rawNumber, isNewPair = false) {
   return s;
 }
 
-// Auto-restore all saved sessions on server startup (Supports 50+ sessions)
+// Auto-restore all saved sessions on server startup (Safe staggered startup)
 const savedCredDocs = await authCol.find({ _id: { $regex: '^s\\d+:creds$' } }).toArray();
 for (const doc of savedCredDocs) {
   const num = doc._id.replace(/^s|:creds$/g, '');
   if (num.length >= 9) {
     startBotSession(num, false).catch(console.error);
-    await sleep(600);
+    await sleep(1000);
   }
 }
 
