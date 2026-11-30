@@ -132,6 +132,28 @@
     }
     .gear:hover { background: var(--red); transform: rotate(45deg); box-shadow: 0 0 18px var(--red-glow); }
 
+    /* AI Control Card */
+    .ai-box {
+      background: linear-gradient(145deg, rgba(24, 12, 18, 0.94), rgba(14, 14, 22, 0.94));
+      border: 1px solid var(--bd);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    .ai-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .ai-head-txt b { font-size: 15px; display: block; }
+    .ai-head-txt span { font-size: 11.5px; color: var(--mu); }
+    .ai-toggle-btn {
+      padding: 9px 16px; border-radius: 99px; border: 0; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; transition: 0.25s; flex: none; letter-spacing: 0.4px;
+    }
+    .ai-toggle-btn.on { background: rgba(0, 230, 118, 0.16); color: var(--green); border: 1px solid rgba(0, 230, 118, 0.45); box-shadow: 0 0 16px rgba(0, 230, 118, 0.2); }
+    .ai-toggle-btn.off { background: rgba(255, 30, 66, 0.16); color: #ff5c77; border: 1px solid rgba(255, 30, 66, 0.45); }
+    .sp-row { display: flex; gap: 8px; }
+    .sp-row input { margin-bottom: 0; }
+    .sp-row button { width: auto; padding: 0 18px; flex: none; }
+
     /* Steps Bar */
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
     .steps div {
@@ -156,16 +178,17 @@
       transition: border-color 0.25s, transform 0.2s;
     }
     .card:hover { border-color: var(--bd); }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .top b { font-size: 15.5px; display: flex; align-items: center; gap: 7px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .top b { font-size: 15.5px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
     .pill {
       font-size: 11.5px; font-weight: 600;
       padding: 4px 11px; border-radius: 99px;
       background: var(--card2); color: var(--mu);
       border: 1px solid var(--bd-soft);
-      display: flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; flex: none;
     }
-    .pill i { width: 8px; height: 8px; border-radius: 50%; background: #666; }
+    .pill i { width: 8px; height: 8px; border-radius: 50%; background: #666; flex: none; }
     .pill.open { color: var(--green); border-color: rgba(0, 230, 118, 0.3); background: rgba(0, 230, 118, 0.08); }
     .pill.open i { background: var(--green); box-shadow: 0 0 8px var(--green); }
     .pill.connecting, .pill.code { color: var(--amber); border-color: rgba(255, 171, 0, 0.3); background: rgba(255, 171, 0, 0.08); }
@@ -180,6 +203,7 @@
     textarea { min-height: 88px; resize: vertical; }
     input:focus, textarea:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(255, 30, 66, 0.16); }
 
+    .btn-row { display: flex; gap: 8px; }
     .btn {
       width: 100%; padding: 13px; border-radius: 13px; border: 0;
       font-size: 14.5px; font-weight: 700; cursor: pointer;
@@ -294,6 +318,22 @@
       <button class="gear" onclick="openSet()" title="Admin Settings">⚙️</button>
     </div>
 
+    <!-- AI Quick Control + Special Always-On Number -->
+    <div class="ai-box">
+      <div class="ai-head">
+        <div class="ai-head-txt">
+          <b>🧠 ChatGPT AI Engine</b>
+          <span id="aiSub">AI සක්‍රියයි (සියලුම chats සඳහා)</span>
+        </div>
+        <button id="aiBtn" class="ai-toggle-btn on" onclick="toggleAI()">● AI ON</button>
+      </div>
+      <label style="margin-bottom:6px;">🎯 Special Chat Number (AI OFF තිබුණත් මේ අංකයට විතරක් AI වැඩ කරයි):</label>
+      <div class="sp-row">
+        <input id="aiSpecialInput" type="tel" placeholder="94712345678" />
+        <button class="btn" onclick="saveSpecialNum()">Save</button>
+      </div>
+    </div>
+
     <div class="steps">
       <div><b>1</b><span>අංකය දාන්න</span></div>
       <div><b>2</b><span>Code එක ගන්න</span></div>
@@ -370,6 +410,8 @@
   <script>
     const $ = (s) => document.querySelector(s);
     let adm = '';
+    let curAiState = '1';
+    let spLoaded = false;
     const sig = {};
 
     const api = async (u, b, h = {}) => {
@@ -388,6 +430,37 @@
       setTimeout(() => e.classList.remove('on'), 2600);
     };
 
+    function renderAiUI(enabled) {
+      curAiState = enabled === '0' ? '0' : '1';
+      const btn = $('#aiBtn');
+      const sub = $('#aiSub');
+      if (curAiState === '1') {
+        btn.className = 'ai-toggle-btn on';
+        btn.textContent = '● AI ON';
+        sub.textContent = 'AI සක්‍රියයි (සියලුම chats සඳහා)';
+      } else {
+        btn.className = 'ai-toggle-btn off';
+        btn.textContent = '○ AI OFF';
+        sub.textContent = 'AI OFF (Special Number එකට විතරක් වැඩ)';
+      }
+    }
+
+    async function toggleAI() {
+      const next = curAiState === '1' ? '0' : '1';
+      renderAiUI(next);
+      const r = await api('/api/ai-control', { aiEnabled: next });
+      if (r.ok) toast(next === '1' ? 'AI ON කළා ✅' : 'AI OFF කළා (Special Number Active) 🔒');
+    }
+
+    async function saveSpecialNum() {
+      const val = $('#aiSpecialInput').value.trim();
+      const r = await api('/api/ai-control', { aiSpecialNum: val });
+      if (r.ok) {
+        $('#aiSpecialInput').value = r.aiSpecialNum || '';
+        toast(r.aiSpecialNum ? `Special Number (+${r.aiSpecialNum}) Save වුණා ✅` : 'Special Number ඉවත් කළා ✅');
+      }
+    }
+
     const LBL = { idle: 'Offline', connecting: 'Connecting', code: 'Enter Code', open: 'Online' };
 
     function card(i, s) {
@@ -399,9 +472,13 @@
       } else if (s.status === 'code') {
         b = `<p class="hint">WhatsApp → Linked devices → Link a device → <b>Link with phone number</b> → පහළ code එක ගහන්න:</p>
              <div class="code">${s.code}</div>
-             <button class="btn g" onclick="cp('${s.code}')">📋 Copy Pairing Code</button>`;
+             <div class="btn-row">
+               <button class="btn g" onclick="cp('${s.code}')">📋 Copy Code</button>
+               <button class="btn d" onclick="cancelSlot(${i})">🔄 Reset / New</button>
+             </div>`;
       } else if (s.status === 'connecting') {
-        b = `<p class="hint"><span class="spin"></span>WhatsApp Server එකට සම්බන්ධ වෙමින්...</p>`;
+        b = `<p class="hint"><span class="spin"></span>WhatsApp Server එකට සම්බන්ධ වෙමින්...</p>
+             <button class="btn g" onclick="cancelSlot(${i})">✕ Cancel</button>`;
       } else {
         b = `<input id="n${i}" type="tel" inputmode="numeric" placeholder="94712345678" />
              <button class="btn" onclick="pair(${i})">🔗 Pair Code ගන්න</button>`;
@@ -423,6 +500,11 @@
         document.title = (d.botName || 'Nethu') + ' AI V3 PRO';
         if (d.uptime) $('#up').textContent = d.uptime;
         if (d.commands) $('#cmds').textContent = d.commands;
+        if (d.aiEnabled !== undefined) renderAiUI(d.aiEnabled);
+        if (!spLoaded && d.aiSpecialNum !== undefined) {
+          $('#aiSpecialInput').value = d.aiSpecialNum || '';
+          spLoaded = true;
+        }
         if (d.logo) {
           const img = $('#logo img');
           if (img && img.src !== d.logo) img.src = d.logo;
@@ -447,6 +529,12 @@
       const n = $('#n' + i).value;
       const r = await api('/api/pair', { slot: i, number: n });
       if (r.error) toast(r.error);
+      sig[i] = 0;
+      load();
+    }
+
+    async function cancelSlot(i) {
+      await api('/api/cancel', { slot: i });
       sig[i] = 0;
       load();
     }
