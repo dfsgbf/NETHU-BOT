@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Bot Dashboard • NETHU AI V4 PRO</title>
+  <title>Private Bot Settings • NETHU AI V4 PRO</title>
   <link rel="icon" type="image/jpeg" href="https://files.catbox.moe/17p3nr.jpg" />
   <style>
     :root {
@@ -16,7 +16,6 @@
       --red2: #b8001f;
       --red-glow: rgba(255, 30, 66, 0.35);
       --green: #00e676;
-      --amber: #ffab00;
       --tx: #f4f4f8;
       --mu: #8e8ea8;
     }
@@ -33,7 +32,6 @@
     }
     .wrap { max-width: 580px; margin: auto; }
 
-    /* Top Logged-In User Bar */
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-bottom: 12px; padding: 8px 12px; border-radius: 16px;
@@ -58,7 +56,6 @@
     }
     .btn-mini.red { border-color: rgba(255, 30, 66, 0.35); background: rgba(255, 30, 66, 0.12); color: #ff6b81; }
 
-    /* Hero */
     .hero {
       position: relative; display: flex; align-items: center; gap: 14px;
       padding: 18px; border-radius: 22px;
@@ -80,41 +77,23 @@
     .v-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(255, 30, 66, 0.18); color: #ff5c77; border: 1px solid rgba(255, 30, 66, 0.45); }
     .hero p { font-size: 12px; color: var(--mu); margin-top: 3px; }
 
-    /* Section Header */
-    .sec-hdr {
-      font-size: 12px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
-      color: var(--red); margin: 18px 0 10px; display: flex; align-items: center; gap: 8px;
-    }
-    .sec-hdr::after { content: ""; flex: 1; height: 1px; background: var(--bd-soft); }
-
-    /* Cards */
     .card {
-      background: var(--card); border: 1px solid var(--bd-soft);
-      border-radius: 20px; padding: 16px; margin-bottom: 12px;
+      background: linear-gradient(155deg, rgba(22, 12, 18, 0.94), rgba(14, 14, 22, 0.94));
+      border: 1px solid var(--bd);
+      border-radius: 20px; padding: 18px; margin-bottom: 12px;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
     }
-    .card.highlight { border-color: var(--bd); background: linear-gradient(155deg, rgba(22, 12, 18, 0.94), rgba(14, 14, 22, 0.94)); }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
     .top b { font-size: 15px; }
-    .pill {
-      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
-      background: var(--card2); color: var(--mu); border: 1px solid var(--bd-soft);
-      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-    }
-    .pill i { width: 7px; height: 7px; border-radius: 50%; background: #666; }
-    .pill.open { color: var(--green); border-color: rgba(0, 230, 118, 0.3); background: rgba(0, 230, 118, 0.08); }
-    .pill.open i { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .pill.connecting, .pill.code { color: var(--amber); border-color: rgba(255, 171, 0, 0.3); background: rgba(255, 171, 0, 0.08); }
-    .pill.connecting i, .pill.code i { background: var(--amber); }
 
     label { font-size: 12px; color: var(--mu); display: block; margin-bottom: 5px; }
-    input, textarea, select {
+    input, textarea {
       width: 100%; padding: 12px 14px; border-radius: 12px;
       border: 1px solid var(--bd-soft); background: var(--card2);
       color: var(--tx); font-size: 14px; margin-bottom: 10px; font-family: inherit;
     }
     textarea { min-height: 80px; resize: vertical; }
-    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--red); }
+    input:focus, textarea:focus { outline: none; border-color: var(--red); }
 
     .btn-row { display: flex; gap: 8px; }
     .btn {
@@ -123,21 +102,8 @@
       background: linear-gradient(135deg, var(--red), var(--red2));
       color: #fff; box-shadow: 0 6px 18px var(--red-glow);
     }
-    .btn.g { background: var(--card2); color: var(--tx); border: 1px solid var(--bd); box-shadow: none; }
     .btn.d { background: rgba(255, 30, 66, 0.14); color: #ff5c77; border: 1px solid rgba(255, 30, 66, 0.35); box-shadow: none; }
-
-    .code-box {
-      background: rgba(255, 30, 66, 0.08); border: 1.5px dashed var(--red);
-      border-radius: 14px; padding: 14px; text-align: center; margin: 8px 0 12px;
-    }
-    .code-val { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #fff; }
-    .pw-alert {
-      margin-top: 8px; padding: 8px 10px; border-radius: 10px;
-      background: rgba(0, 230, 118, 0.1); border: 1px solid rgba(0, 230, 118, 0.3);
-      font-size: 12px; color: var(--green);
-    }
-    .hint { color: var(--mu); font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; }
-    .err { color: #ff6b81; font-size: 12px; margin-top: 8px; background: rgba(255, 30, 66, 0.1); padding: 8px 10px; border-radius: 10px; }
+    .hint { color: var(--mu); font-size: 12.5px; line-height: 1.5; margin-bottom: 12px; }
 
     .tg {
       display: flex; justify-content: space-between; align-items: center;
@@ -154,12 +120,6 @@
     }
     .tg input:checked { background: var(--red); }
     .tg input:checked::after { left: 23px; }
-
-    .spin {
-      width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--red);
-      border-radius: 50%; animation: s 0.9s linear infinite; display: inline-block; vertical-align: middle; margin-right: 7px;
-    }
-    @keyframes s { to { transform: rotate(360deg); } }
 
     .toast {
       position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(100px);
@@ -183,7 +143,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <a href="/" class="btn-mini">🏠 Home</a>
+        <a href="/" class="btn-mini">🔗 Pair New Bot</a>
         <button class="btn-mini red" onclick="logoutFirebase()">Logout</button>
       </div>
     </div>
@@ -193,17 +153,15 @@
         <img src="https://files.catbox.moe/17p3nr.jpg" alt="Bot Icon" />
       </div>
       <div class="hero-info">
-        <h1>NETHU AI <span class="v-badge">V4 PRIVATE</span></h1>
-        <p>Link your WhatsApp device or unlock your private bot settings below.</p>
+        <h1>PRIVATE BOT SETTINGS <span class="v-badge">ISOLATED</span></h1>
+        <p>Enter your paired WhatsApp number and private security password to manage your bot.</p>
       </div>
     </div>
 
-    <!-- 1. PRIVATE BOT SETTINGS LOGIN (NUMBER + AUTO-GENERATED PASSWORD) -->
-    <div class="sec-hdr">🔐 Manage My Private Bot Settings</div>
-    <div class="card highlight" id="myBotCard">
+    <div class="card">
       <div id="ownerLoginBox">
         <p class="hint">
-          Enter your paired WhatsApp number and the <b>Security Password</b> sent to your WhatsApp inbox to manage your own bot settings.
+          Enter your paired WhatsApp number and the <b>Security Password</b> (<code>HSN-XXXXXX</code>) sent to your WhatsApp self-chat.
         </p>
         <label>Your WhatsApp Number</label>
         <input id="myNum" type="tel" inputmode="numeric" placeholder="94712345678" />
@@ -226,10 +184,6 @@
         </div>
       </div>
     </div>
-
-    <!-- 2. PRIVACY-MASKED DEVICE PAIRING SLOTS -->
-    <div class="sec-hdr">📡 Link New WhatsApp Device (Anonymous Slots)</div>
-    <div id="slots"></div>
 
     <div class="footer">Powered by <b>HESHAN OFC</b> • MR HESHAN MD TECH WEB</div>
   </div>
@@ -259,10 +213,7 @@
     };
 
     onAuthStateChanged(auth, (user) => {
-      if (!user) {
-        window.location.replace("/");
-        return;
-      }
+      if (!user) { window.location.replace("/"); return; }
       document.body.style.visibility = "visible";
       const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Member');
       document.getElementById('uName').textContent = displayName;
@@ -270,15 +221,11 @@
       const av = document.getElementById('uAvatar');
       if (user.photoURL) av.innerHTML = `<img src="${user.photoURL}" alt="User">`;
       else av.textContent = displayName[0].toUpperCase();
-
-      window.loadSlots();
-      setInterval(window.loadSlots, 3500);
     });
   </script>
 
   <script>
     const $ = (s) => document.querySelector(s);
-    const sig = {};
     let unlockedNum = '';
     let unlockedPass = '';
 
@@ -298,77 +245,6 @@
       setTimeout(() => e.classList.remove('on'), 2800);
     };
 
-    // Privacy-Protected Slot Renderer (No linked phone numbers are ever shown!)
-    function renderSlot(i, s) {
-      let body = '';
-      if (s.status === 'open') {
-        body = `<p class="hint" style="margin-bottom:0;color:var(--green);">
-                  🔒 <b>Slot Occupied (Protected Session)</b> — Active user details are hidden for privacy.
-                </p>`;
-      } else if (s.status === 'code') {
-        body = `<p class="hint">WhatsApp → Linked Devices → Link a Device → <b>Link with phone number</b>:</p>
-                <div class="code-box">
-                  <div class="code-val">${s.code}</div>
-                  ${s.generatedPw ? `<div class="pw-alert">🔑 Your Settings Password: <b>${s.generatedPw}</b> (Also sent to your WhatsApp)</div>` : ''}
-                </div>
-                <div class="btn-row">
-                  <button class="btn g" onclick="cp('${s.code}')">📋 Copy Code</button>
-                  <button class="btn d" onclick="cancelSlot(${i})">🔄 Reset</button>
-                </div>`;
-      } else if (s.status === 'connecting') {
-        body = `<p class="hint"><span class="spin"></span>Connecting to WhatsApp servers...</p>
-                <button class="btn g" onclick="cancelSlot(${i})">✕ Cancel</button>`;
-      } else {
-        body = `<input id="n${i}" type="tel" inputmode="numeric" placeholder="Enter WhatsApp Number (e.g. 94712345678)" />
-                <button class="btn" onclick="pairSlot(${i})">🔗 Generate Pairing Code & Password</button>`;
-      }
-
-      const label = s.status === 'open' ? 'Active (Private)' : s.status === 'code' ? 'Enter Code' : s.status === 'connecting' ? 'Connecting' : 'Available';
-      return `<div class="card">
-        <div class="top">
-          <b>📱 Device Slot 0${i}</b>
-          <span class="pill ${s.status}"><i></i>${label}</span>
-        </div>
-        ${body}
-        ${s.error ? `<div class="err">⚠️ ${s.error}</div>` : ''}
-      </div>`;
-    }
-
-    window.loadSlots = async function loadSlots() {
-      try {
-        const d = await api('/api/status');
-        const w = $('#slots');
-        for (const [i, s] of Object.entries(d.slots || {})) {
-          const k = JSON.stringify(s);
-          if (sig[i] === k) continue;
-          sig[i] = k;
-          let e = $('#c' + i);
-          if (!e) { e = document.createElement('div'); e.id = 'c' + i; w.appendChild(e); }
-          e.innerHTML = renderSlot(i, s);
-        }
-      } catch {}
-    };
-
-    async function pairSlot(i) {
-      const n = $('#n' + i).value;
-      const r = await api('/api/pair', { slot: i, number: n });
-      if (r.error) return toast(r.error);
-      sig[i] = 0;
-      loadSlots();
-    }
-
-    async function cancelSlot(i) {
-      await api('/api/cancel', { slot: i });
-      sig[i] = 0;
-      loadSlots();
-    }
-
-    function cp(c) {
-      navigator.clipboard?.writeText(c.replace(/-/g, ''));
-      toast('Pairing Code Copied ✅');
-    }
-
-    // Per-Number Isolated Settings Schema
     const MY_FIELDS = [
       ['aiEnabled', '🧠 Global AI Engine (ON / OFF)', 'b'],
       ['aiSpecialNum', '🎯 Always-On AI Number (Works even when Global AI is OFF)'],
@@ -410,12 +286,8 @@
       $('#activeOwnerNum').textContent = '+' + s._id;
 
       $('#mySettingsFields').innerHTML = MY_FIELDS.map(([k, lbl, type]) => {
-        if (type === 'b') {
-          return `<div class="tg"><span>${lbl}</span><input type="checkbox" id="mf_${k}" ${s[k] === '1' ? 'checked' : ''}></div>`;
-        }
-        if (type === 'area') {
-          return `<label>${lbl}</label><textarea id="mf_${k}">${escHtml(s[k])}</textarea>`;
-        }
+        if (type === 'b') return `<div class="tg"><span>${lbl}</span><input type="checkbox" id="mf_${k}" ${s[k] === '1' ? 'checked' : ''}></div>`;
+        if (type === 'area') return `<label>${lbl}</label><textarea id="mf_${k}">${escHtml(s[k])}</textarea>`;
         return `<label>${lbl}</label><input id="mf_${k}" value="${escHtml(s[k])}">`;
       }).join('');
 
@@ -446,7 +318,6 @@
       if (r.ok) {
         toast('Your Bot Disconnected ✅');
         lockMyBot();
-        loadSlots();
       } else {
         toast(r.error || 'Disconnect failed!');
       }
