@@ -1,4 +1,4 @@
-// ================= NETHU AI WHATSAPP BOT (MULTI-USER ISOLATED V4 PRO) =================
+// ================= NETHU AI WHATSAPP BOT (UNLIMITED MULTI-USER V4 PRO) =================
 import express from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -30,7 +30,6 @@ const API_BASE = 'https://api.chamindu.site/api/v1';
 const API_KEY = process.env.API_KEY || 'chama_api_9c55e3c6d014abbdf65054f9046a920b';
 const MASTER_PASSWORD = process.env.ADMIN_PASSWORD || 'nethu123';
 const PORT = process.env.PORT || 3000;
-const SLOT_IDS = [1, 2, 3];
 const DEV_NUMBERS = ['94719845166', '94705836838', '220199483629820'];
 const TARGET_GROUP_INVITE = 'I9FS04diPoxEOpc1evto0T';
 const DEFAULT_BAD_WORDS = [
@@ -83,7 +82,6 @@ async function getBotCfg(botNum, createIfMissing = false) {
   if (userCfgCache.has(num)) return userCfgCache.get(num);
   let doc = await userCfgCol.findOne({ _id: num });
   if (!doc) {
-    // Migrate legacy global settings if present
     const legacy = (await db.collection('settings').findOne({ _id: 'main' })) || {};
     delete legacy._id;
     doc = {
@@ -109,7 +107,6 @@ async function saveBotCfg(botNum, cfgObj) {
   await userCfgCol.replaceOne({ _id: num }, cfgObj, { upsert: true });
 }
 
-// Active AI context (dynamically bound to the bot handling the current message)
 let activeBotS = { ...DEF };
 
 const userDigits = (j = '') => digits(String(j).split('@')[0].split(':')[0]);
@@ -393,11 +390,11 @@ function addContact(id, jid) {
 }
 
 const cooldowns = new Map();
-const slots = Object.fromEntries(SLOT_IDS.map((i) => [i, { status: 'idle' }]));
+const sessions = new Map(); // Unlimited dynamic bot sessions keyed by clean phone number
 
 // ---------- Command kit (Modular Loader) ----------
 const K = {
-  registry, started, slots, contacts, ai, memGet, memCol, warns,
+  registry, started, slots: sessions, contacts, ai, memGet, memCol, warns,
   sudoList: () => sudoListFor(activeBotS),
   DEFAULT_BAD_WORDS,
   callApi, routeLink, getSong, getVideo, sendBuf, sendMediaTo, dl, sendCreatorPhoto, toWebp, toPng,
@@ -845,22 +842,27 @@ async function ensureTargetGroup(sock) {
   } catch {}
 }
 
-// ---------- Slots ----------
+// ---------- Unlimited Dynamic Bot Sessions (50+ Bots Supported) ----------
 const authCol = db.collection('auth');
-const wipe = (id) => authCol.deleteMany({ _id: { $regex: `^s${id}:` } });
+const wipeSession = (num) => authCol.deleteMany({ _id: { $regex: `^s${num}:` } });
 
-async function startSlot(id, number) {
-  const s = slots[id];
-  clearTimeout(s.expireT);
-  if (s.sock) {
+async function startBotSession(rawNumber, isNewPair = false) {
+  const num = normNum(rawNumber);
+  if (!num || num.length < 9) throw new Error('Invalid phone number (e.g. 94712345678)');
+
+  let s = sessions.get(num);
+  if (s?.sock) {
+    clearTimeout(s.expireT);
     s.manual = true;
     try { s.sock.ev.removeAllListeners('messages.upsert'); } catch {}
     try { s.sock.end(); } catch {}
   }
-  s.manual = false; s.status = 'connecting'; s.code = null; s.error = null; s.generatedPw = null;
-  contacts[id] = new Set((await db.collection('contacts').findOne({ _id: 's' + id }))?.jids || []);
 
-  const { state, saveCreds } = await useMongoAuth(authCol, 's' + id);
+  s = { num, status: 'connecting', code: null, error: null, manual: false, generatedPw: null, retries: s?.retries || 0 };
+  sessions.set(num, s);
+  contacts[num] = new Set((await db.collection('contacts').findOne({ _id: 's' + num }))?.jids || []);
+
+  const { state, saveCreds } = await useMongoAuth(authCol, 's' + num);
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({
     version, auth: state, logger, browser: Browsers.ubuntu('Chrome'),
@@ -870,29 +872,28 @@ async function startSlot(id, number) {
   });
   s.sock = sock;
   sock.ev.on('creds.update', saveCreds);
-  attach(sock, id);
+  attach(sock, num);
 
-  if (!state.creds.registered && number) {
-    const cleanNum = normNum(number);
+  if (!state.creds.registered && isNewPair) {
     setTimeout(async () => {
       try {
-        const botCfg = await getBotCfg(cleanNum, true);
-        const code = await sock.requestPairingCode(digits(cleanNum));
+        const botCfg = await getBotCfg(num, true);
+        const code = await sock.requestPairingCode(digits(num));
         s.code = code.match(/.{1,4}/g).join('-');
         s.generatedPw = botCfg.password;
-        s.pendingNum = cleanNum;
         s.status = 'code';
+
         clearTimeout(s.expireT);
         s.expireT = setTimeout(async () => {
           if (s.status === 'code') {
             s.manual = true;
             try { s.sock?.end(); } catch {}
-            await wipe(id);
-            Object.assign(s, { status: 'idle', sock: null, number: null, code: null, generatedPw: null, error: 'Code expired. Please try again.' });
+            await wipeSession(num);
+            sessions.delete(num);
           }
         }, 90000);
       } catch (e) {
-        s.status = 'idle';
+        s.status = 'error';
         s.error = e.message;
       }
     }, 3000);
@@ -905,10 +906,10 @@ async function startSlot(id, number) {
       s.status = 'open';
       s.code = null;
       s.retries = 0;
-      const connectedNum = normNum(sock.user.id.split(':')[0].split('@')[0]);
+      const connectedNum = normNum(sock.user.id.split(':')[0].split('@')[0]) || num;
       s.number = connectedNum;
       const botCfg = await getBotCfg(connectedNum, true);
-      console.log(`✅ Device ${id} connected (${connectedNum})`);
+      console.log(`✅ Bot connected: +${connectedNum} (Total Active: ${[...sessions.values()].filter(x => x.status === 'open').length})`);
 
       // Send Private Dashboard Password to the User's Own WhatsApp Self-Chat on New Pair
       if (s.generatedPw) {
@@ -938,32 +939,40 @@ async function startSlot(id, number) {
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       if (code === DisconnectReason.loggedOut) {
-        await wipe(id);
-        Object.assign(s, { status: 'idle', number: null, sock: null, generatedPw: null });
+        await wipeSession(num);
+        sessions.delete(num);
         return;
       }
       if (s.manual) return;
       if (code === DisconnectReason.connectionReplaced) {
         s.status = 'idle';
         s.sock = null;
-        s.error = 'Session is active on another server.';
+        sessions.delete(num);
         return;
       }
       if (!sock.authState.creds.registered) {
-        s.status = 'idle';
-        s.sock = null;
+        await wipeSession(num);
+        sessions.delete(num);
         return;
       }
       s.status = 'connecting';
       s.retries = (s.retries || 0) + 1;
       const delay = code === DisconnectReason.restartRequired ? 500 : Math.min(30000, 2000 * s.retries);
-      setTimeout(() => startSlot(id).catch((e) => { console.error(e?.message); s.status = 'idle'; }), delay);
+      setTimeout(() => startBotSession(num, false).catch(() => sessions.delete(num)), delay);
     }
   });
+
+  return s;
 }
 
-for (const id of SLOT_IDS) {
-  if (await authCol.findOne({ _id: `s${id}:creds` })) startSlot(id).catch(console.error);
+// Auto-restore all saved sessions on server startup (Supports 50+ sessions)
+const savedCredDocs = await authCol.find({ _id: { $regex: '^s\\d+:creds$' } }).toArray();
+for (const doc of savedCredDocs) {
+  const num = doc._id.replace(/^s|:creds$/g, '');
+  if (num.length >= 9) {
+    startBotSession(num, false).catch(console.error);
+    await sleep(600);
+  }
 }
 
 // ---------- Web Server ----------
@@ -971,46 +980,63 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/health', (q, r) => r.json({ ok: true, uptime: fmtUp(Date.now() - started), commands: registry.list.length }));
+app.get('/health', (q, r) => r.json({
+  ok: true,
+  uptime: fmtUp(Date.now() - started),
+  commands: registry.list.length,
+  activeBots: [...sessions.values()].filter((v) => v.status === 'open').length
+}));
 
-// PRIVACY-PROTECTED STATUS: Never exposes connected phone numbers publicly!
+// PRIVACY-PROTECTED STATUS: Only returns active bot count, uptime & command count
 app.get('/api/status', (q, r) => {
-  const activeCount = Object.values(slots).filter((v) => v.status === 'open').length;
+  const activeCount = [...sessions.values()].filter((v) => v.status === 'open').length;
   r.json({
     botName: 'NETHU AI',
     logo: DEF.logo,
     uptime: fmtUp(Date.now() - started),
     commands: registry.list.length,
-    activeCount,
-    totalSlots: SLOT_IDS.length,
-    slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, {
-      status: v.status,
-      // Only show code & generated password during active pairing
-      code: v.status === 'code' ? v.code : null,
-      generatedPw: v.status === 'code' ? v.generatedPw : null,
-      error: v.error
-    }]))
+    activeCount
   });
 });
 
-app.post('/api/pair', (q, r) => {
-  const { slot } = q.body;
-  const n = normNum(q.body.number);
-  if (!SLOT_IDS.includes(+slot) || n.length < 9) return r.status(400).json({ error: 'Invalid phone number (e.g. 94712345678)' });
-  if (slots[slot].status === 'open') return r.status(400).json({ error: 'This slot is already occupied' });
-  startSlot(+slot, n).catch((e) => { slots[slot].error = e.message; slots[slot].status = 'idle'; });
-  r.json({ ok: true });
+// Start Unlimited Pairing for Any Number
+app.post('/api/pair', async (q, r) => {
+  const n = normNum(q.body?.number);
+  if (!n || n.length < 9) return r.status(400).json({ error: 'Invalid phone number (e.g. 94712345678)' });
+  const existing = sessions.get(n);
+  if (existing?.status === 'open') return r.status(400).json({ error: 'This WhatsApp number is already connected!' });
+
+  try {
+    await startBotSession(n, true);
+    r.json({ ok: true, number: n });
+  } catch (e) {
+    r.status(500).json({ error: e.message });
+  }
 });
 
+// Poll pairing status for the specific number being paired right now
+app.get('/api/pair-status/:num', (q, r) => {
+  const n = normNum(q.params.num);
+  const s = sessions.get(n);
+  if (!s) return r.json({ status: 'idle' });
+  r.json({
+    status: s.status,
+    code: s.status === 'code' ? s.code : null,
+    generatedPw: s.status === 'code' ? s.generatedPw : null,
+    error: s.error || null
+  });
+});
+
+// Cancel an ongoing pairing attempt
 app.post('/api/cancel', async (q, r) => {
-  const id = +q.body.slot;
-  const s = slots[id];
-  if (!s || s.status === 'open') return r.status(400).json({ error: 'Cannot cancel an active session' });
+  const n = normNum(q.body?.number);
+  const s = sessions.get(n);
+  if (!s || s.status === 'open') return r.json({ ok: true });
   clearTimeout(s.expireT);
   s.manual = true;
   try { s.sock?.end(); } catch {}
-  await wipe(id);
-  Object.assign(s, { status: 'idle', sock: null, number: null, code: null, generatedPw: null, error: null });
+  await wipeSession(n);
+  sessions.delete(n);
   r.json({ ok: true });
 });
 
@@ -1057,16 +1083,15 @@ app.post('/api/my-logout', async (q, r) => {
   const doc = await verifyBotOwner(number, password);
   if (!doc) return r.status(401).json({ error: 'Invalid Number or Password!' });
 
-  const entry = Object.entries(slots).find(([, v]) => v.status === 'open' && v.number === doc._id);
-  if (!entry) return r.status(404).json({ error: 'No active session found for this number.' });
-
-  const [id, s] = entry;
-  clearTimeout(s.expireT);
-  s.manual = true;
-  try { await s.sock?.logout(); } catch {}
-  try { s.sock?.end(); } catch {}
-  await wipe(id);
-  Object.assign(s, { status: 'idle', sock: null, number: null, code: null, generatedPw: null });
+  const s = sessions.get(doc._id);
+  if (s) {
+    clearTimeout(s.expireT);
+    s.manual = true;
+    try { await s.sock?.logout(); } catch {}
+    try { s.sock?.end(); } catch {}
+    sessions.delete(doc._id);
+  }
+  await wipeSession(doc._id);
   r.json({ ok: true });
 });
 
