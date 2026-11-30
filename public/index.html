@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>NETHU AI V4 PRO — Next-Gen WhatsApp Automation</title>
+  <title>NETHU AI V4 PRO — Unlimited Multi-Device WhatsApp Platform</title>
   <link rel="icon" type="image/jpeg" href="https://files.catbox.moe/17p3nr.jpg" />
   <style>
     :root {
@@ -16,7 +16,6 @@
       --red2: #a8001d;
       --red-glow: rgba(255, 30, 66, 0.38);
       --green: #00e676;
-      --amber: #ffab00;
       --tx: #f4f4f8;
       --mu: #9494ad;
     }
@@ -31,36 +30,26 @@
       padding: calc(16px + env(safe-area-inset-top)) 16px 60px;
     }
 
-    /* Animated Cyber Ambient Background */
     .bg-orb {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(85px);
-      z-index: -1;
-      pointer-events: none;
+      position: fixed; border-radius: 50%; filter: blur(85px); z-index: -1; pointer-events: none;
       animation: floatOrb 12s ease-in-out infinite alternate;
     }
     .orb-1 { width: 320px; height: 320px; background: rgba(255, 30, 66, 0.18); top: -60px; right: -80px; }
     .orb-2 { width: 280px; height: 280px; background: rgba(168, 0, 29, 0.16); bottom: 5%; left: -90px; animation-delay: -5s; }
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(-25px, 35px) scale(1.12); }
-    }
+    @keyframes floatOrb { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-25px, 35px) scale(1.12); } }
 
-    .wrap { max-width: 760px; margin: auto; }
+    .wrap { max-width: 720px; margin: auto; }
 
     /* Nav Bar */
     .nav {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 10px 16px; border-radius: 18px;
       background: rgba(14, 14, 22, 0.85); backdrop-filter: blur(14px);
-      border: 1px solid var(--bd-soft);
-      margin-bottom: 20px;
+      border: 1px solid var(--bd-soft); margin-bottom: 20px;
       animation: fadeDown 0.5s ease;
     }
     .nav-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; letter-spacing: 0.5px; }
     .nav-brand img { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--red); object-fit: cover; }
-    .nav-right { display: flex; align-items: center; gap: 8px; }
     .nav-pill {
       font-size: 11px; font-weight: 700; color: var(--green);
       background: rgba(0, 230, 118, 0.1); border: 1px solid rgba(0, 230, 118, 0.3);
@@ -71,15 +60,11 @@
 
     /* Hero Section */
     .hero {
-      text-align: center;
-      padding: 30px 20px;
-      border-radius: 28px;
+      text-align: center; padding: 30px 20px; border-radius: 28px;
       background: linear-gradient(160deg, rgba(26, 10, 16, 0.92) 0%, rgba(12, 12, 19, 0.94) 60%, rgba(22, 8, 13, 0.92) 100%);
       border: 1px solid var(--bd);
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 20px;
+      position: relative; overflow: hidden; margin-bottom: 18px;
       animation: fadeUp 0.6s ease;
     }
     .hero::before {
@@ -87,16 +72,11 @@
       background: linear-gradient(90deg, transparent, var(--red), #ff758c, transparent);
     }
     .avatar-wrap {
-      width: 86px; height: 86px; margin: 0 auto 14px;
-      border-radius: 50%; padding: 4px;
+      width: 86px; height: 86px; margin: 0 auto 14px; border-radius: 50%; padding: 4px;
       background: conic-gradient(from 0deg, var(--red), #ff758c, #4a000d, var(--red));
-      box-shadow: 0 0 30px var(--red-glow);
-      animation: spinBorder 6s linear infinite;
+      box-shadow: 0 0 30px var(--red-glow); animation: spinBorder 6s linear infinite;
     }
-    .avatar-wrap img {
-      width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
-      animation: counterSpin 6s linear infinite;
-    }
+    .avatar-wrap img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; animation: counterSpin 6s linear infinite; }
     @keyframes spinBorder { to { transform: rotate(360deg); } }
     @keyframes counterSpin { to { transform: rotate(-360deg); } }
 
@@ -107,14 +87,11 @@
       padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
     }
     .hero h1 {
-      font-size: clamp(23px, 5vw, 33px);
-      font-weight: 900; line-height: 1.2; margin-bottom: 10px;
+      font-size: clamp(23px, 5vw, 33px); font-weight: 900; line-height: 1.2; margin-bottom: 10px;
       background: linear-gradient(135deg, #ffffff 30%, #ff8599 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .hero p {
-      font-size: 13.5px; color: var(--mu); max-width: 530px; margin: 0 auto 20px; line-height: 1.6;
-    }
+    .hero p { font-size: 13.5px; color: var(--mu); max-width: 530px; margin: 0 auto 20px; line-height: 1.6; }
     .cta-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
     .btn-primary {
       padding: 13px 24px; border-radius: 14px; border: 0;
@@ -132,7 +109,7 @@
     }
     .btn-secondary:hover { background: rgba(255, 30, 66, 0.14); color: #fff; }
 
-    /* Live Metrics Strip */
+    /* Live Metrics Strip (Only Counts — Zero Exposed User Data) */
     .metrics {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
       margin-bottom: 24px; animation: fadeUp 0.7s ease;
@@ -141,29 +118,27 @@
       background: var(--card); border: 1px solid var(--bd-soft);
       border-radius: 18px; padding: 14px 10px; text-align: center;
     }
-    .metric-card b { display: block; font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 2px; }
-    .metric-card span { font-size: 11px; color: var(--mu); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-card b { display: block; font-size: 19px; font-weight: 900; color: #fff; margin-bottom: 2px; }
+    .metric-card b.green { color: var(--green); text-shadow: 0 0 14px rgba(0, 230, 118, 0.3); }
+    .metric-card span { font-size: 10.5px; color: var(--mu); text-transform: uppercase; letter-spacing: 0.5px; }
 
-    /* Section Title */
     .sec-title {
       font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
       color: var(--red); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
     }
     .sec-title::after { content: ""; flex: 1; height: 1px; background: var(--bd-soft); }
 
-    /* Public Pairing Section */
+    /* Single Unlimited Pairing Box */
     .pair-section {
-      background: linear-gradient(155deg, rgba(22, 11, 17, 0.92), rgba(13, 13, 21, 0.94));
+      background: linear-gradient(155deg, rgba(22, 11, 17, 0.94), rgba(13, 13, 21, 0.96));
       border: 1px solid var(--bd);
       border-radius: 24px;
-      padding: 20px 16px;
+      padding: 22px 18px;
       margin-bottom: 26px;
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
       animation: fadeUp 0.75s ease;
     }
-    .pair-steps {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
-    }
+    .pair-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
     .p-step {
       background: rgba(255, 255, 255, 0.03); border: 1px solid var(--bd-soft);
       border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 11.5px; color: var(--mu);
@@ -174,55 +149,37 @@
     }
     .p-step span { display: block; }
 
-    .slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .slot-card {
-      background: var(--card2); border: 1px solid var(--bd-soft);
-      border-radius: 18px; padding: 15px; transition: 0.25s;
+    .pair-box-inner { max-width: 440px; margin: 0 auto; }
+    .pair-input {
+      width: 100%; padding: 14px 16px; border-radius: 14px;
+      border: 1px solid var(--bd-soft); background: #0a0a11;
+      color: var(--tx); font-size: 15px; margin-bottom: 10px; font-family: inherit;
     }
-    .slot-card:hover { border-color: var(--bd); }
-    .slot-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .slot-top b { font-size: 14.5px; }
-    .pill {
-      font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
-      background: rgba(255,255,255,0.04); color: var(--mu); border: 1px solid var(--bd-soft);
-      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-    }
-    .pill i { width: 7px; height: 7px; border-radius: 50%; background: #666; }
-    .pill.open { color: var(--green); border-color: rgba(0, 230, 118, 0.3); background: rgba(0, 230, 118, 0.08); }
-    .pill.open i { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .pill.connecting, .pill.code { color: var(--amber); border-color: rgba(255, 171, 0, 0.3); background: rgba(255, 171, 0, 0.08); }
-    .pill.connecting i, .pill.code i { background: var(--amber); }
-
-    .slot-input {
-      width: 100%; padding: 11px 12px; border-radius: 11px;
-      border: 1px solid var(--bd-soft); background: #0b0b12;
-      color: var(--tx); font-size: 13.5px; margin-bottom: 9px; font-family: inherit;
-    }
-    .slot-input:focus { outline: none; border-color: var(--red); }
-    .btn-slot {
-      width: 100%; padding: 11px; border-radius: 11px; border: 0;
-      font-size: 13px; font-weight: 700; cursor: pointer;
+    .pair-input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(255, 30, 66, 0.16); }
+    .btn-pair {
+      width: 100%; padding: 14px; border-radius: 14px; border: 0;
+      font-size: 14.5px; font-weight: 800; cursor: pointer;
       background: linear-gradient(135deg, var(--red), var(--red2));
-      color: #fff; box-shadow: 0 4px 14px var(--red-glow);
+      color: #fff; box-shadow: 0 6px 20px var(--red-glow);
     }
-    .btn-slot.g { background: rgba(255,255,255,0.06); border: 1px solid var(--bd); box-shadow: none; }
-    .btn-slot.d { background: rgba(255,30,66,0.14); color: #ff6b81; border: 1px solid rgba(255,30,66,0.35); box-shadow: none; }
-    .btn-row { display: flex; gap: 6px; }
+    .btn-pair.g { background: rgba(255,255,255,0.06); border: 1px solid var(--bd); box-shadow: none; }
+    .btn-pair.d { background: rgba(255,30,66,0.14); color: #ff6b81; border: 1px solid rgba(255,30,66,0.35); box-shadow: none; }
+    .btn-row { display: flex; gap: 8px; }
 
     .code-box {
       background: rgba(255, 30, 66, 0.08); border: 1.5px dashed var(--red);
-      border-radius: 12px; padding: 11px; text-align: center; margin: 6px 0 9px;
+      border-radius: 16px; padding: 16px; text-align: center; margin: 10px 0 12px;
     }
-    .code-val { font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #fff; }
+    .code-val { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #fff; }
     .pw-alert {
-      margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+      margin-top: 8px; padding: 8px 10px; border-radius: 10px;
       background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.3);
-      font-size: 11px; color: var(--green); line-height: 1.4;
+      font-size: 12px; color: var(--green); line-height: 1.45;
     }
-    .hint { color: var(--mu); font-size: 12px; line-height: 1.45; margin-bottom: 8px; }
+    .hint { color: var(--mu); font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; text-align: center; }
     .spin {
-      width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--red);
-      border-radius: 50%; animation: s 0.9s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px;
+      width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--red);
+      border-radius: 50%; animation: s 0.9s linear infinite; display: inline-block; vertical-align: middle; margin-right: 7px;
     }
     @keyframes s { to { transform: rotate(360deg); } }
 
@@ -313,7 +270,7 @@
       color: var(--tx); font-size: 14px; margin-bottom: 10px;
     }
     .m-input:focus { outline: none; border-color: var(--red); }
-    .err { color: #ff6b81; font-size: 12px; margin-top: 8px; background: rgba(255, 30, 66, 0.1); padding: 8px 10px; border-radius: 10px; }
+    .err { color: #ff6b81; font-size: 12px; margin-top: 8px; background: rgba(255, 30, 66, 0.1); padding: 8px 10px; border-radius: 10px; text-align: center; }
 
     .toast {
       position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(100px);
@@ -341,9 +298,7 @@
         <img src="https://files.catbox.moe/17p3nr.jpg" alt="Logo" />
         <span>NETHU AI <span style="color:var(--red)">V4</span></span>
       </div>
-      <div class="nav-right">
-        <div class="nav-pill"><i></i>ONLINE</div>
-      </div>
+      <div class="nav-pill"><i></i>UNLIMITED CLOUD</div>
     </div>
 
     <!-- Hero Section -->
@@ -351,10 +306,10 @@
       <div class="avatar-wrap">
         <img src="https://files.catbox.moe/17p3nr.jpg" alt="NETHU AI" />
       </div>
-      <div class="hero-tag">Multi-Device WhatsApp AI Platform</div>
+      <div class="hero-tag">Unlimited Multi-Device WhatsApp AI</div>
       <h1>Deploy Your Private WhatsApp AI Bot in Seconds</h1>
       <p>
-        Link your WhatsApp number below to generate an instant pairing code and an auto-assigned private security password. Your bot settings stay 100% isolated and accessible only by you.
+        No slot limits. Enter your WhatsApp number below to generate a pairing code and an auto-assigned private security password. Your bot settings stay 100% isolated and accessible only by you.
       </p>
       <div class="cta-group">
         <a href="#pair" class="btn-primary">🔗 Pair WhatsApp Bot</a>
@@ -362,10 +317,10 @@
       </div>
     </div>
 
-    <!-- Live System Stats -->
+    <!-- Live System Stats (Only Active Bots Count, Commands & Uptime) -->
     <div class="metrics">
       <div class="metric-card">
-        <b id="statCmds">110+</b>
+        <b id="statCmds">126+</b>
         <span>Commands</span>
       </div>
       <div class="metric-card">
@@ -373,13 +328,13 @@
         <span>Server Uptime</span>
       </div>
       <div class="metric-card">
-        <b id="statSlots">0 / 3</b>
-        <span>Active Slots</span>
+        <b id="statActive" class="green">0</b>
+        <span>Active Bots</span>
       </div>
     </div>
 
-    <!-- Direct Public Pairing Portal -->
-    <div class="sec-title" id="pair">⚡ Instant WhatsApp Bot Pairing</div>
+    <!-- Single Clean Unlimited Pairing Box -->
+    <div class="sec-title" id="pair">⚡ Connect Your WhatsApp Bot</div>
     <div class="pair-section">
       <div class="pair-steps">
         <div class="p-step"><b>1</b><span>Enter WhatsApp Number</span></div>
@@ -387,9 +342,12 @@
         <div class="p-step"><b>3</b><span>Link in WhatsApp App</span></div>
       </div>
 
-      <div class="slots-grid" id="homeSlots"></div>
+      <div class="pair-box-inner" id="pairBox">
+        <input class="pair-input" id="pairNumber" type="tel" inputmode="numeric" placeholder="Enter WhatsApp Number (e.g. 94712345678)" />
+        <button class="btn-pair" onclick="startPair()">🔗 Generate Pairing Code & Password</button>
+      </div>
 
-      <div style="text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--bd-soft);">
+      <div style="text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--bd-soft);">
         <p class="hint" style="margin-bottom:10px;">Already linked your bot? Sign in to customize your private AI & bot settings:</p>
         <button class="btn-secondary" onclick="openAuthModal()">⚙️ Open Private Bot Dashboard</button>
       </div>
@@ -414,9 +372,9 @@
         <p>Automated Anti-Link, Anti-Bot, and 3-Strike Anti-Bad Word moderation alongside sleek box-formatted TagAll and admin utilities.</p>
       </div>
       <div class="feat">
-        <div class="feat-icon">⚡</div>
-        <h3>Media & Downloader Suite</h3>
-        <p>Instant YouTube MP3/MP4, TikTok no-watermark, Instagram Reels, Facebook videos, stickers, and AI image generation.</p>
+        <div class="feat-icon">♾️</div>
+        <h3>Unlimited Multi-Bot Cloud</h3>
+        <p>Zero slot restrictions—connect dozens of independent WhatsApp sessions simultaneously with complete data isolation.</p>
       </div>
     </div>
 
@@ -490,7 +448,8 @@
 
   <script>
     const $ = (s) => document.querySelector(s);
-    const sig = {};
+    let pairingNum = '';
+    let pollTimer = null;
 
     const api = async (u, b) => {
       const r = await fetch(u, {
@@ -508,72 +467,70 @@
       setTimeout(() => e.classList.remove('on'), 2800);
     };
 
-    function renderHomeSlot(i, s) {
-      let body = '';
-      if (s.status === 'open') {
-        body = `<p class="hint" style="margin-bottom:0;color:var(--green);">
-                  🔒 <b>Occupied (Private)</b><br/>User details are hidden for privacy.
-                </p>`;
-      } else if (s.status === 'code') {
-        body = `<p class="hint">WhatsApp → Linked Devices → <b>Link with phone number</b>:</p>
-                <div class="code-box">
-                  <div class="code-val">${s.code}</div>
-                  ${s.generatedPw ? `<div class="pw-alert">🔑 Password: <b>${s.generatedPw}</b><br/>(Save this to manage settings!)</div>` : ''}
-                </div>
-                <div class="btn-row">
-                  <button class="btn-slot g" onclick="cp('${s.code}')">📋 Copy Code</button>
-                  <button class="btn-slot d" onclick="cancelSlot(${i})">🔄 Reset</button>
-                </div>`;
-      } else if (s.status === 'connecting') {
-        body = `<p class="hint"><span class="spin"></span>Connecting to WhatsApp...</p>
-                <button class="btn-slot g" onclick="cancelSlot(${i})">✕ Cancel</button>`;
-      } else {
-        body = `<input class="slot-input" id="hn${i}" type="tel" inputmode="numeric" placeholder="94712345678" />
-                <button class="btn-slot" onclick="pairSlot(${i})">🔗 Get Pair Code</button>`;
-      }
-
-      const label = s.status === 'open' ? 'Active' : s.status === 'code' ? 'Enter Code' : s.status === 'connecting' ? 'Connecting' : 'Available';
-      return `<div class="slot-card">
-        <div class="slot-top">
-          <b>📱 Slot 0${i}</b>
-          <span class="pill ${s.status}"><i></i>${label}</span>
-        </div>
-        ${body}
-        ${s.error ? `<div class="err">⚠️ ${s.error}</div>` : ''}
-      </div>`;
+    function resetPairUI() {
+      clearInterval(pollTimer);
+      pairingNum = '';
+      $('#pairBox').innerHTML = `
+        <input class="pair-input" id="pairNumber" type="tel" inputmode="numeric" placeholder="Enter WhatsApp Number (e.g. 94712345678)" />
+        <button class="btn-pair" onclick="startPair()">🔗 Generate Pairing Code & Password</button>
+      `;
     }
 
-    async function loadHomeStatus() {
-      try {
-        const d = await api('/api/status');
-        if (d.commands) $('#statCmds').textContent = d.commands + '+';
-        if (d.uptime) $('#statUptime').textContent = d.uptime;
-        if (d.activeCount !== undefined) $('#statSlots').textContent = `${d.activeCount} / ${d.totalSlots || 3}`;
+    async function startPair() {
+      const num = $('#pairNumber').value.trim();
+      if (!num) return toast('Enter your WhatsApp number!');
+      const r = await api('/api/pair', { number: num });
+      if (r.error) return toast(r.error);
 
-        const w = $('#homeSlots');
-        for (const [i, s] of Object.entries(d.slots || {})) {
-          const k = JSON.stringify(s);
-          if (sig[i] === k) continue;
-          sig[i] = k;
-          let e = $('#hc' + i);
-          if (!e) { e = document.createElement('div'); e.id = 'hc' + i; w.appendChild(e); }
-          e.innerHTML = renderHomeSlot(i, s);
+      pairingNum = r.number;
+      $('#pairBox').innerHTML = `
+        <p class="hint"><span class="spin"></span>Generating pairing code for <b>+${pairingNum}</b>...</p>
+        <button class="btn-pair g" onclick="cancelPair()">✕ Cancel</button>
+      `;
+      clearInterval(pollTimer);
+      pollTimer = setInterval(checkPairStatus, 2000);
+    }
+
+    async function checkPairStatus() {
+      if (!pairingNum) return;
+      try {
+        const s = await api('/api/pair-status/' + pairingNum);
+        if (s.status === 'code') {
+          $('#pairBox').innerHTML = `
+            <p class="hint">WhatsApp → Linked Devices → Link a Device → <b>Link with phone number</b>:</p>
+            <div class="code-box">
+              <div class="code-val">${s.code}</div>
+              ${s.generatedPw ? `<div class="pw-alert">🔑 Your Settings Password: <b>${s.generatedPw}</b><br/>(Also sent to your WhatsApp inbox!)</div>` : ''}
+            </div>
+            <div class="btn-row">
+              <button class="btn-pair g" onclick="cp('${s.code}')">📋 Copy Code</button>
+              <button class="btn-pair d" onclick="cancelPair()">🔄 New Number</button>
+            </div>
+          `;
+        } else if (s.status === 'open') {
+          clearInterval(pollTimer);
+          toast('WhatsApp Bot Connected Successfully! ✅');
+          loadMetrics();
+          $('#pairBox').innerHTML = `
+            <div class="code-box" style="border-color:var(--green);background:rgba(0,230,118,0.08);">
+              <div style="font-size:16px;font-weight:800;color:var(--green);">✅ Bot Connected Successfully!</div>
+              <p class="hint" style="margin:6px 0 0;">Check your WhatsApp self-chat for your private settings password.</p>
+            </div>
+            <button class="btn-pair g" onclick="resetPairUI()">➕ Link Another WhatsApp Number</button>
+          `;
+        } else if (s.status === 'error') {
+          clearInterval(pollTimer);
+          $('#pairBox').innerHTML = `
+            <div class="err" style="margin-bottom:10px;">⚠️ ${s.error || 'Pairing failed'}</div>
+            <button class="btn-pair" onclick="resetPairUI()">🔄 Try Again</button>
+          `;
         }
       } catch {}
     }
 
-    async function pairSlot(i) {
-      const n = $('#hn' + i).value;
-      const r = await api('/api/pair', { slot: i, number: n });
-      if (r.error) return toast(r.error);
-      sig[i] = 0;
-      loadHomeStatus();
-    }
-
-    async function cancelSlot(i) {
-      await api('/api/cancel', { slot: i });
-      sig[i] = 0;
-      loadHomeStatus();
+    async function cancelPair() {
+      if (pairingNum) await api('/api/cancel', { number: pairingNum });
+      resetPairUI();
     }
 
     function cp(c) {
@@ -581,20 +538,24 @@
       toast('Pairing Code Copied ✅');
     }
 
-    loadHomeStatus();
-    setInterval(loadHomeStatus, 3500);
+    async function loadMetrics() {
+      try {
+        const d = await api('/api/status');
+        if (d.commands) $('#statCmds').textContent = d.commands + '+';
+        if (d.uptime) $('#statUptime').textContent = d.uptime;
+        if (d.activeCount !== undefined) $('#statActive').textContent = d.activeCount;
+      } catch {}
+    }
+
+    loadMetrics();
+    setInterval(loadMetrics, 4000);
   </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
-      getAuth,
-      onAuthStateChanged,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      updateProfile
+      getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
+      signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
     const firebaseConfig = {
@@ -613,10 +574,7 @@
     let authMode = 'login';
 
     window.openAuthModal = () => {
-      if (auth.currentUser) {
-        window.location.href = "/dashboard.html";
-        return;
-      }
+      if (auth.currentUser) { window.location.href = "/dashboard.html"; return; }
       document.getElementById('authModal').classList.add('open');
     };
     window.closeAuthModal = () => document.getElementById('authModal').classList.remove('open');
