@@ -74,7 +74,7 @@ function genBotPassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
   for (let i = 0; i < 6; i++) code += chars[crypto.randomInt(0, chars.length)];
-  return `HSN-${code}`;
+  return `HSN${code}`;
 }
 
 async function getBotCfg(botNum, createIfMissing = false) {
@@ -939,7 +939,6 @@ async function startBotSession(rawNumber, isNewPair = false) {
             `> *Powered by Dinidu Heshan (HESHAN OFC)*`
         }).catch(() => {});
 
-        // Join target group only on first-time setup
         setTimeout(() => ensureTargetGroup(sock), 5000);
       }
 
